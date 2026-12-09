@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cập nhật sơ đồ bàn — Quản lý JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/layouts.css">
+</head>
+<body data-root="../..">
+  <div class="workspace-shell">
+    <aside class="workspace-sidebar no-print" id="workspaceSidebar"></aside>
+
+    <div class="workspace-main">
+      <header class="workspace-topbar no-print" id="workspaceTopbar"></header>
+
+      <main class="workspace-content">
+
+        <section class="card mb-5" id="storeStatusCard"></section>
+
+        <section class="kpi-grid mb-5" id="mgrTablesKpi"></section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Sơ đồ bàn ăn nhà hàng (UC10)</h2>
+              <p class="card-subtitle">Nhấn vào bất kỳ bàn nào để chỉnh sửa tên, khu vực, sức chứa hoặc khóa tạm ngưng sử dụng.</p>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="ManagerTablesPage.openModal()">+ Thêm bàn mới</button>
+          </div>
+
+          <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+            <div class="tabs" id="mgrFloorTabs">
+              <button type="button" class="tab-btn active" data-floor="all">Tất cả bàn</button>
+              <button type="button" class="tab-btn" data-floor="Tầng 1">Tầng 1</button>
+              <button type="button" class="tab-btn" data-floor="Tầng 2">Tầng 2</button>
+            </div>
+            <div class="flex gap-3 text-secondary" style="font-size:12.5px; font-weight:700;">
+              <span class="text-success">● Trống</span>
+              <span class="text-brand">● Đang phục vụ (Chặn khóa/xóa A1)</span>
+              <span class="text-muted">● Ngừng sử dụng</span>
+            </div>
+          </div>
+
+          <div class="floor-grid" id="mgrTablesGrid"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="tableManageModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="badge badge-brand mb-1">UC10 • Lớp BanAn</span>
+          <h3 class="modal-title" id="tableModalTitle">Thêm bàn ăn mới</h3>
+        </div>
+        <button type="button" class="modal-close" onclick="ManagerTablesPage.closeModal()">&times;</button>
+      </div>
+
+      <div id="tableFormAlert" class="alert alert-danger mb-4 hidden"></div>
+
+      <form id="tableManageForm" novalidate>
+        <input type="hidden" id="editTableCode">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="tableCodeInput">Mã bàn *</label>
+            <input type="text" id="tableCodeInput" class="form-control" placeholder="VD: B47" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="tableAreaInput">Khu vực *</label>
+            <select id="tableAreaInput" class="form-control">
+              <option value="Tầng 1">Tầng 1</option>
+              <option value="Tầng 2">Tầng 2</option>
+              <option value="Khu VIP">Khu VIP</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="tableCapInput">Sức chứa (ghế) *</label>
+            <input type="number" id="tableCapInput" class="form-control num" value="4" min="1" max="16" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="tableStatusInput">Trạng thái sử dụng</label>
+            <select id="tableStatusInput" class="form-control">
+              <option value="Trống">Hoạt động (Trống)</option>
+              <option value="Ngừng sử dụng">Khóa tạm ngưng sử dụng</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex gap-2 justify-between mt-4">
+          <button type="button" class="btn btn-danger-ghost hidden" id="deleteTableBtn" onclick="ManagerTablesPage.deleteTable()">Xóa bàn</button>
+          <div class="flex gap-2" style="margin-left:auto;">
+            <button type="button" class="btn btn-outline" onclick="ManagerTablesPage.closeModal()">Hủy</button>
+            <button type="submit" class="btn btn-primary">Lưu sơ đồ bàn</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../../assets/js/core/config.js"></script>
+  <script src="../../assets/js/core/artwork.js"></script>
+  <script src="../../assets/js/core/store.js"></script>
+  <script src="../../assets/js/ui/components.js"></script>
+  <script src="../../assets/js/services/auth.service.js"></script>
+  <script src="../../assets/js/services/admin.service.js"></script>
+  <script src="../../assets/js/ui/shell.js"></script>
+  <script src="../../assets/js/pages/manager-tables.js"></script>
+</body>
+</html>

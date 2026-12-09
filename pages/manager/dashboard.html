@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Báo cáo doanh thu — Quản lý JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/layouts.css">
+</head>
+<body data-root="../..">
+  <div class="workspace-shell">
+    <aside class="workspace-sidebar no-print" id="workspaceSidebar"></aside>
+
+    <div class="workspace-main">
+      <header class="workspace-topbar no-print" id="workspaceTopbar"></header>
+
+      <main class="workspace-content">
+
+        <section class="card mb-5 no-print">
+          <div class="flex items-center justify-between flex-wrap gap-3">
+            <div class="chip-group" id="reportPresetChips">
+              <button type="button" class="chip" data-preset="today">Hôm nay</button>
+              <button type="button" class="chip active" data-preset="7days">7 ngày gần nhất</button>
+              <button type="button" class="chip" data-preset="month">Tháng này</button>
+              <button type="button" class="chip" data-preset="all">Tất cả kỳ</button>
+            </div>
+
+            <form id="reportFilterForm" class="flex items-center gap-2 flex-wrap">
+              <input type="date" id="repFrom" class="form-control" style="width:auto;">
+              <span class="text-muted fw-700">→</span>
+              <input type="date" id="repTo" class="form-control" style="width:auto;">
+              <button type="submit" class="btn btn-primary btn-sm">Thống kê</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="ManagerDashboardPage.exportCSV()">Xuất CSV</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">In báo cáo</button>
+            </form>
+          </div>
+
+          <div id="reportErrorBanner" class="alert alert-danger mt-3 hidden"></div>
+        </section>
+
+        <section class="kpi-grid mb-5" id="reportKpiGrid"></section>
+
+        <div style="display:grid; grid-template-columns:minmax(0, 1.5fr) minmax(0, 1fr); gap:20px; margin-bottom:20px;" class="report-charts-grid">
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Biểu đồ doanh thu theo ngày</h2>
+                <p class="card-subtitle">Tổng hợp từ các hóa đơn đã hoàn tất xác nhận thanh toán.</p>
+              </div>
+              <span class="badge badge-brand" id="reportCodeBadge">BC-ALL</span>
+            </div>
+            <div class="chart-bars" id="dailyRevenueChart"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Top món bán chạy</h2>
+                <p class="card-subtitle">Xếp hạng theo doanh thu trong kỳ thống kê.</p>
+              </div>
+            </div>
+            <div id="topDishesList" class="flex-col gap-3"></div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Chi tiết hóa đơn đã hoàn tất thanh toán</h2>
+              <p class="card-subtitle">Đối chiếu doanh thu từng hóa đơn theo lớp <code>HoaDon</code> và <code>BaoCaoDoanhThu</code>.</p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã HĐ</th>
+                  <th>Mã đơn</th>
+                  <th>Thời gian lập</th>
+                  <th>Khách hàng</th>
+                  <th>Hình thức thanh toán</th>
+                  <th class="text-right">Thực thu</th>
+                </tr>
+              </thead>
+              <tbody id="reportInvoicesBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <style>    @media (max-width: 960px) {
+      .report-charts-grid { grid-template-columns: 1fr !important; }
+    }
+</style>
+
+  <script src="../../assets/js/core/config.js"></script>
+  <script src="../../assets/js/core/artwork.js"></script>
+  <script src="../../assets/js/core/store.js"></script>
+  <script src="../../assets/js/ui/components.js"></script>
+  <script src="../../assets/js/services/auth.service.js"></script>
+  <script src="../../assets/js/services/admin.service.js"></script>
+  <script src="../../assets/js/ui/shell.js"></script>
+  <script src="../../assets/js/pages/manager-dashboard.js"></script>
+</body>
+</html>

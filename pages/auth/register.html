@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng ký tài khoản Khách hàng — JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/layouts.css">
+</head>
+<body data-root="../.." data-page="register">
+  <div class="auth-page">
+    <aside class="auth-showcase">
+      <div>
+        <a href="../../index.html" class="brand-mark" style="color:#fff;">
+          <div class="brand-mark__badge" style="background:#fff;">
+            <img id="authBrandImg" width="34" height="34" alt="JollyPOS">
+          </div>
+          <div>
+            <span>JollyPOS</span>
+            <span class="brand-mark__sub" style="color:rgba(255,255,255,0.78);">Nhóm 2 • KHMT K24A</span>
+          </div>
+        </a>
+      </div>
+
+      <div style="position:relative; z-index:2;">
+        <span class="hero-eyebrow">UC01 • Khách hàng thành viên</span>
+        <h1 style="font-size:2.3rem; font-weight:900; line-height:1.15; letter-spacing:-0.025em; margin-bottom:14px;">
+          Đặt món nhanh hơn, theo dõi đơn trực tiếp.
+        </h1>
+        <p style="opacity:0.88; font-size:15px; max-width:44ch;">
+          Tạo tài khoản lớp <code>KhachHang</code> (kế thừa <code>NguoiDung</code>) để xem tình trạng 46 bàn ăn, chọn món, thêm ghi chú riêng và gửi đơn tới nhân viên phục vụ ngay tức thì.
+        </p>
+      </div>
+
+      <div style="font-size:12.5px; opacity:0.76; position:relative; z-index:2;">
+        <a href="../../index.html" style="text-decoration:underline;">← Quay về trang tổng quan JollyPOS</a>
+      </div>
+    </aside>
+
+    <main class="auth-panel">
+      <div class="auth-card animate-in">
+        <div class="flex items-center justify-between mb-4">
+          <a href="../../index.html" class="text-secondary fw-700" style="font-size:13px;">← Trang chủ</a>
+          <button type="button" class="btn btn-outline btn-sm" onclick="JollyShell.openGuideDrawer()">Bản đồ UC</button>
+        </div>
+
+        <h2 class="card-title" style="font-size:1.5rem;">Đăng ký tài khoản mới</h2>
+        <p class="card-subtitle mb-5">Điền thông tin cá nhân để khởi tạo tài khoản Khách hàng.</p>
+
+        <div id="authFeedback" class="alert mb-4 hidden"></div>
+
+        <form id="registerForm" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="regHoTen">Họ và tên *</label>
+            <input type="text" id="regHoTen" class="form-control" placeholder="Nguyễn Văn A" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="regPhone">Số điện thoại hoặc Email *</label>
+            <input type="text" id="regPhone" class="form-control" placeholder="09xxxxxxxx hoặc email@domain.com" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="regUsername">Tên đăng nhập *</label>
+            <input type="text" id="regUsername" class="form-control" placeholder="Ít nhất 3 ký tự, viết liền không dấu" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="regPassword">Mật khẩu *</label>
+            <input type="password" id="regPassword" class="form-control" placeholder="Tối thiểu 6 ký tự" required>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg w-full mt-2">Xác nhận đăng ký</button>
+        </form>
+
+        <p class="text-center text-secondary mt-5" style="font-size:13.5px;">
+          Đã có tài khoản?
+          <a href="login.html" class="text-brand fw-800">Đăng nhập ngay</a>
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../assets/js/core/config.js"></script>
+  <script src="../../assets/js/core/artwork.js"></script>
+  <script src="../../assets/js/core/store.js"></script>
+  <script src="../../assets/js/ui/components.js"></script>
+  <script src="../../assets/js/services/auth.service.js"></script>
+  <script src="../../assets/js/ui/shell.js"></script>
+  <script src="../../assets/js/pages/auth.js"></script>
+</body>
+</html>

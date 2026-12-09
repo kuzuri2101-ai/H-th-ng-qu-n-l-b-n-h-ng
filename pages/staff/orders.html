@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Điều phối &amp; Phục vụ — JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/layouts.css">
+</head>
+<body data-root="../..">
+  <div class="workspace-shell">
+    <aside class="workspace-sidebar no-print" id="workspaceSidebar"></aside>
+
+    <div class="workspace-main">
+      <header class="workspace-topbar no-print" id="workspaceTopbar"></header>
+
+      <main class="workspace-content">
+
+        <section class="kpi-grid mb-5" id="staffKpiGrid"></section>
+
+        <div class="flex items-center justify-between flex-wrap gap-3 mb-5">
+          <div class="tabs">
+            <button type="button" class="tab-btn active" id="tabQueueBtn" onclick="StaffOrdersPage.switchTab('queue')">Hàng đợi điều phối &amp; Xác nhận (UC06 / UC07)</button>
+            <button type="button" class="tab-btn" id="tabCounterBtn" onclick="StaffOrdersPage.switchTab('counter')">+ Ghi nhận đơn tại quầy (UC06)</button>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" class="btn btn-accent btn-sm" onclick="StaffOrdersPage.openAssignModal()">Gán Bàn / Số chuông (UC06.1)</button>
+            <a href="../customer/tables.html" class="btn btn-outline btn-sm">Xem sơ đồ 46 bàn (UC03)</a>
+          </div>
+        </div>
+
+        <section id="staffQueueView">
+          <div class="chip-group mb-4" id="queueStatusChips">
+            <button type="button" class="chip active" data-status="active">Tất cả đơn đang mở</button>
+            <button type="button" class="chip" data-status="Chờ xác nhận">Chờ xác nhận</button>
+            <button type="button" class="chip" data-status="Đang chế biến">Đang chế biến</button>
+            <button type="button" class="chip" data-status="Đã xong">Đã xong / Báo chuông</button>
+          </div>
+
+          <div id="ordersQueueGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:18px;"></div>
+        </section>
+
+        <section id="staffCounterView" class="hidden">
+          <div class="pos-split">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Thông tin đơn tại quầy</h2>
+                  <p class="card-subtitle">Ghi nhận gọi món và gán bàn/chuông ngay (UC06 &lt;&lt;include&gt;&gt; UC06.1).</p>
+                </div>
+              </div>
+
+              <form id="counterOrderForm">
+                <div class="form-group">
+                  <label class="form-label" for="coCustomer">Tên khách hàng</label>
+                  <input type="text" id="coCustomer" class="form-control" value="Khách tại quầy" required>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label" for="coMode">Hình thức</label>
+                    <select id="coMode" class="form-control">
+                      <option value="Tại quán">Ăn tại quán</option>
+                      <option value="Mang về">Mua mang về</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="coTable">Gán bàn trống (tuỳ chọn)</label>
+                    <select id="coTable" class="form-control"></select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="coBell">Cấp chuông rung (tuỳ chọn)</label>
+                  <select id="coBell" class="form-control"></select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Danh sách món đã chọn</label>
+                  <div id="coSelectedItems" style="border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:10px; background:var(--bg-canvas);"></div>
+                </div>
+
+                <div class="flex items-center justify-between mb-4">
+                  <span class="fw-700">Tổng tạm tính</span>
+                  <strong class="num text-brand" style="font-size:1.25rem;" id="coTotalPrice">0 đ</strong>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-full">Ghi nhận &amp; Đẩy đơn điều phối</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Chọn nhanh từ thực đơn (UC04)</h2>
+                  <p class="card-subtitle">Nhấn vào món để thêm nhanh vào phiếu gọi món tại quầy.</p>
+                </div>
+              </div>
+              <div class="menu-grid" id="counterMenuGrid"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="assignModal">
+    <div class="modal-dialog modal-dialog--lg">
+      <div class="modal-header">
+        <div>
+          <span class="badge badge-accent mb-1">UC06.1 • Gán bàn / Số chuông</span>
+          <h3 class="modal-title">Gán bàn ăn hoặc chuông báo rung điện tử</h3>
+        </div>
+        <button type="button" class="modal-close" onclick="StaffOrdersPage.closeAssignModal()">&times;</button>
+      </div>
+
+      <form id="assignForm">
+        <div class="form-group">
+          <label class="form-label" for="assignOrderSelect">Chọn đơn gọi món</label>
+          <select id="assignOrderSelect" class="form-control" onchange="StaffOrdersPage.syncAssignSelection()"></select>
+        </div>
+
+        <div id="assignAlert" class="alert alert-danger mb-4 hidden"></div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="assignTableSelect">Chọn bàn ăn (46 bàn)</label>
+            <select id="assignTableSelect" class="form-control"></select>
+            <div class="form-hint">Chọn bàn đang bận để kiểm thử cảnh báo ngoại lệ A1.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="assignBellSelect">Số chuông báo rung (#01–#20)</label>
+            <select id="assignBellSelect" class="form-control"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Chọn nhanh chuông báo rung điện tử</label>
+          <div class="bells-grid" id="assignBellsGrid"></div>
+        </div>
+
+        <div class="flex gap-2 justify-between mt-4">
+          <button type="button" class="btn btn-outline" onclick="StaffOrdersPage.closeAssignModal()">Đóng</button>
+          <button type="submit" class="btn btn-primary">Lưu gán bàn / chuông</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../../assets/js/core/config.js"></script>
+  <script src="../../assets/js/core/artwork.js"></script>
+  <script src="../../assets/js/core/store.js"></script>
+  <script src="../../assets/js/ui/components.js"></script>
+  <script src="../../assets/js/services/auth.service.js"></script>
+  <script src="../../assets/js/services/order.service.js"></script>
+  <script src="../../assets/js/ui/shell.js"></script>
+  <script src="../../assets/js/pages/staff-orders.js"></script>
+</body>
+</html>

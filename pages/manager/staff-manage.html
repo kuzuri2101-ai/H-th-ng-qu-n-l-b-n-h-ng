@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý thông tin nhân viên — Quản lý JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/layouts.css">
+</head>
+<body data-root="../..">
+  <div class="workspace-shell">
+    <aside class="workspace-sidebar no-print" id="workspaceSidebar"></aside>
+
+    <div class="workspace-main">
+      <header class="workspace-topbar no-print" id="workspaceTopbar"></header>
+
+      <main class="workspace-content">
+        <section class="kpi-grid mb-5" id="staffHrKpis"></section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Hồ sơ nhân sự &amp; Phân quyền vai trò (UC11)</h2>
+              <p class="card-subtitle">Quản lý đầy đủ thuộc tính lớp <code>NhanVien</code> (mã NV, họ tên, SĐT, vai trò, ca làm việc, lương) và khóa/mở tài khoản.</p>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="ManagerStaffPage.openModal()">+ Thêm nhân viên</button>
+          </div>
+
+          <div class="chip-group mb-4" id="hrRoleChips">
+            <button type="button" class="chip active" data-role="all">Tất cả nhân sự</button>
+            <button type="button" class="chip" data-role="NhanVienPhucVu">Nhân viên phục vụ</button>
+            <button type="button" class="chip" data-role="NhanVienThuNgan">Nhân viên thu ngân</button>
+            <button type="button" class="chip" data-role="QuanLy">Quản lý</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nhân viên</th>
+                  <th>Tài khoản / SĐT</th>
+                  <th>Vai trò</th>
+                  <th>Ca làm việc</th>
+                  <th class="text-right">Lương cơ bản</th>
+                  <th>Trạng thái</th>
+                  <th class="text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="hrTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="staffModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="badge badge-brand mb-1">UC11 • Lớp NhanVien</span>
+          <h3 class="modal-title" id="staffModalTitle">Thêm nhân viên mới</h3>
+        </div>
+        <button type="button" class="modal-close" onclick="ManagerStaffPage.closeModal()">&times;</button>
+      </div>
+
+      <div id="staffFormAlert" class="alert alert-danger mb-4 hidden"></div>
+
+      <form id="staffManageForm" novalidate>
+        <input type="hidden" id="editStaffUserId">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="staffCodeInput">Mã nhân viên *</label>
+            <input type="text" id="staffCodeInput" class="form-control" placeholder="VD: NV05" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="staffRoleInput">Vai trò phân quyền *</label>
+            <select id="staffRoleInput" class="form-control">
+              <option value="NhanVienPhucVu">Nhân viên phục vụ</option>
+              <option value="NhanVienThuNgan">Nhân viên thu ngân</option>
+              <option value="QuanLy">Quản lý</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="staffNameInput">Họ và tên *</label>
+          <input type="text" id="staffNameInput" class="form-control" placeholder="Nguyễn Văn B" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="staffUserInput">Tên đăng nhập *</label>
+            <input type="text" id="staffUserInput" class="form-control" placeholder="ten_dang_nhap" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="staffPhoneInput">Số điện thoại *</label>
+            <input type="text" id="staffPhoneInput" class="form-control" placeholder="09xxxxxxxx" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="staffShiftInput">Ca làm việc</label>
+            <select id="staffShiftInput" class="form-control">
+              <option value="Ca Sáng (08:00 - 14:00)">Ca Sáng (08:00 - 14:00)</option>
+              <option value="Ca Chiều (14:00 - 22:00)">Ca Chiều (14:00 - 22:00)</option>
+              <option value="Toàn thời gian (08:00 - 17:30)">Toàn thời gian (08:00 - 17:30)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="staffSalaryInput">Lương tháng (VNĐ)</label>
+            <input type="number" id="staffSalaryInput" class="form-control num" step="100000" value="7800000" required>
+          </div>
+        </div>
+
+        <div class="flex gap-2 justify-between mt-4">
+          <button type="button" class="btn btn-outline" onclick="ManagerStaffPage.closeModal()">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu thông tin nhân sự</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../../assets/js/core/config.js"></script>
+  <script src="../../assets/js/core/artwork.js"></script>
+  <script src="../../assets/js/core/store.js"></script>
+  <script src="../../assets/js/ui/components.js"></script>
+  <script src="../../assets/js/services/auth.service.js"></script>
+  <script src="../../assets/js/services/admin.service.js"></script>
+  <script src="../../assets/js/ui/shell.js"></script>
+  <script src="../../assets/js/pages/manager-staff.js"></script>
+</body>
+</html>

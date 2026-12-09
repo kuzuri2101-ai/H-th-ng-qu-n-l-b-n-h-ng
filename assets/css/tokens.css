@@ -1,52 +1,78 @@
 :root {
-  /* Brand Colors - Jollibee Inspired */
-  --jb-red: #D6192C;
-  --jb-red-hover: #B81424;
-  --jb-red-dark: #8F0D1A;
-  --jb-red-soft: #FFF0F2;
 
-  --jb-yellow: #FFC72C;
-  --jb-yellow-hover: #F0B412;
-  --jb-yellow-soft: #FFF8E1;
+  --brand-primary: #C8102E;
+  --brand-primary-hover: #A80D26;
+  --brand-primary-deep: #7F091B;
+  --brand-primary-soft: #FEF2F3;
+  --brand-primary-border: #FAD2D7;
 
-  --jb-teal: #1F9CA8;
-  --jb-cream: #FFFDF7;
+  --brand-accent: #FFB81C;
+  --brand-accent-hover: #E5A00D;
+  --brand-accent-soft: #FFF8E6;
+  --brand-accent-text: #8A5A00;
 
-  /* Neutrals */
-  --jb-bg: #F5F6F8;
-  --jb-surface: #FFFFFF;
-  --jb-surface-alt: #FAFAFA;
-  --jb-text: #1A1A1A;
-  --jb-text-secondary: #5C626B;
-  --jb-text-muted: #8C939D;
-  --jb-border: #E5E7EB;
+  --bg-canvas: #F8F6F2;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F3EFE9;
+  --bg-dark: #16181D;
+  --bg-dark-elevated: #20232B;
 
-  /* Semantic Status */
-  --jb-green: #16A34A;
-  --jb-green-soft: #DCFCE7;
-  --jb-orange: #EA580C;
-  --jb-orange-soft: #FFEDD5;
-  --jb-blue: #2563EB;
-  --jb-blue-soft: #DBEAFE;
-  --jb-gray-status: #6B7280;
-  --jb-gray-soft: #F3F4F6;
+  --ink-primary: #18181B;
+  --ink-secondary: #52525B;
+  --ink-muted: #71717A;
+  --ink-inverse: #FFFFFF;
 
-  /* Radii & Shadows */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 22px;
+  --border-subtle: #E7E2DA;
+  --border-strong: #D4CCC0;
+
+  --status-success: #15803D;
+  --status-success-bg: #DCFCE7;
+  --status-success-border: #86EFAC;
+
+  --status-warning: #C2410C;
+  --status-warning-bg: #FFEDD5;
+  --status-warning-border: #FDBA74;
+
+  --status-danger: #BE123C;
+  --status-danger-bg: #FFE4E6;
+  --status-danger-border: #FDA4AF;
+
+  --status-info: #1D4ED8;
+  --status-info-bg: #DBEAFE;
+  --status-info-border: #93C5FD;
+
+  --status-neutral: #52525B;
+  --status-neutral-bg: #F4F4F5;
+  --status-neutral-border: #D4D4D8;
+
+  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.375rem;
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
   --radius-pill: 9999px;
 
-  --shadow-sm: 0 2px 8px rgba(17, 24, 39, 0.06);
-  --shadow-md: 0 6px 20px rgba(17, 24, 39, 0.10);
-  --shadow-lg: 0 12px 32px rgba(214, 25, 44, 0.18);
+  --shadow-xs: 0 1px 2px rgba(24, 24, 27, 0.05);
+  --shadow-sm: 0 4px 12px rgba(24, 24, 27, 0.06);
+  --shadow-md: 0 10px 28px rgba(24, 24, 27, 0.09);
+  --shadow-lg: 0 20px 44px rgba(24, 24, 27, 0.14);
+  --shadow-brand: 0 10px 26px rgba(200, 16, 46, 0.22);
 
-  /* Typography */
-  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --container-max: 1320px;
+  --topbar-h: 68px;
+  --sidebar-w: 264px;
+  --bottom-nav-h: 66px;
 
-  /* Layout */
-  --container-max: 1280px;
-  --bottom-nav-h: 68px;
-  --top-nav-h: 64px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
 }

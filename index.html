@@ -3,102 +3,110 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>JollyPOS — Danh sách 17 Trang Use Case</title>
+  <title>JollyPOS — Hệ thống Quản lý Nhà hàng (Nhóm 2 • KHMT K24A)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/tokens.css">
-  <link rel="stylesheet" href="assets/css/style.css">
-  <style>
-    .uc-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-      margin-top: 12px;
-    }
-    @media (min-width: 768px) {
-      .uc-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-    @media (min-width: 1024px) {
-      .uc-grid { grid-template-columns: repeat(3, 1fr); }
-    }
-    .uc-card {
-      background: #fff;
-      border: 1.5px solid var(--jb-border);
-      border-radius: var(--radius-lg);
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-      transition: border-color 0.15s, transform 0.15s;
-    }
-    .uc-card:hover {
-      border-color: var(--jb-red);
-      transform: translateY(-2px);
-    }
-    .uc-card__code {
-      display: inline-block;
-      background: var(--jb-red);
-      color: #fff;
-      font-weight: 800;
-      font-size: 12px;
-      padding: 3px 9px;
-      border-radius: 999px;
-    }
-    .uc-card__title {
-      font-size: 15px;
-      font-weight: 800;
-      margin-top: 6px;
-    }
-    .uc-card__actor {
-      font-size: 12px;
-      color: var(--jb-text-secondary);
-    }
-  </style>
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/layouts.css">
 </head>
-<body>
-  <header class="desktop-header" style="display:block;">
-    <div class="container desktop-header__inner">
-      <div class="brand">
-        <div class="brand__logo"><img id="homeLogo" width="30" height="30" alt="Logo"></div>
-        <span>JollyPOS — Hệ thống Quản lý Nhà hàng (17 Trang Use Case)</span>
-      </div>
-      <button class="btn btn-yellow btn-sm" onclick="resetStore(); showToast('Đã khôi phục dữ liệu mẫu!')">Reset dữ liệu</button>
-    </div>
-  </header>
+<body data-root="." class="has-bottom-nav">
+  <div id="appHeader"></div>
 
-  <main class="container" style="margin-top:20px;">
-    <section class="hero-banner" style="margin-top:0;">
-      <div>
-        <span class="hero-banner__tag">NHÓM 2 • KHMT K24A</span>
-        <h1 class="hero-banner__title">MỖI USE CASE = 1 TRANG HTML</h1>
-        <p class="hero-banner__sub">Bám sát 100% đặc tả bảng Use Case (UC01 – UC12), giao diện Jollibee cho Điện thoại & Máy tính.</p>
-      </div>
-      <div class="hero-banner__art">
-        <img id="homeArt" alt="JollyPOS">
+  <main>
+
+    <section class="hero-section">
+      <div class="container hero-grid">
+        <div class="animate-in">
+          <div class="hero-eyebrow">
+            <span>Nhóm 2 • KHMT K24A</span>
+            <span>•</span>
+            <span id="heroStoreStatus">Đang mở cửa</span>
+          </div>
+          <h1 class="hero-title">Quản lý nhà hàng tinh gọn từ bàn ăn đến thu ngân.</h1>
+          <p class="hero-desc">
+            JollyPOS đồng bộ xuyên suốt 4 phân hệ Khách hàng — Phục vụ — Thu ngân — Quản lý trên mô hình nhà hàng Jollibee 46 bàn, chuông báo rung điện tử và thanh toán đa hình thức.
+          </p>
+          <div class="flex gap-3 flex-wrap">
+            <a href="pages/customer/menu.html" class="btn btn-accent btn-lg btn-pill">Khám phá Thực đơn &amp; Gọi món</a>
+            <a href="pages/auth/login.html" class="btn btn-lg btn-pill" style="background:rgba(255,255,255,0.16); color:#fff; border:1.5px solid rgba(255,255,255,0.34);">Đăng nhập theo vai trò</a>
+          </div>
+
+          <div class="hero-stats" id="heroLiveStats"></div>
+        </div>
+
+        <div class="hero-visual-card animate-in">
+          <img id="heroArtwork" alt="Thực đơn JollyPOS" style="width:100%; border-radius:16px;">
+          <div class="flex items-center justify-between mt-3" style="font-size:13px;">
+            <div>
+              <div class="fw-800">Đồng bộ thời gian thực (LocalStorage)</div>
+              <div style="opacity:0.8; font-size:12px;">Thay đổi ở Quản lý &amp; Phục vụ cập nhật tức thì sang Khách &amp; Thu ngân</div>
+            </div>
+            <button type="button" class="btn btn-accent btn-sm" onclick="JollyShell.resetDemoData()">Reset mẫu</button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <div id="ucDirectory" class="uc-grid" style="margin-top:20px;"></div>
+    <section class="container" style="padding-top:44px;">
+      <div class="card-header mb-4">
+        <div>
+          <span class="badge badge-accent mb-2">Phân hệ theo Tác nhân (Actors)</span>
+          <h2 style="font-size:var(--text-2xl); font-weight:900; letter-spacing:-0.025em;">Trải nghiệm theo từng vai trò trong hệ thống</h2>
+          <p class="card-subtitle">Nhấn chọn bất kỳ phân hệ nào để chuyển nhanh đúng tài khoản vai trò và trải nghiệm luồng nghiệp vụ trọn vẹn.</p>
+        </div>
+        <a href="pages/auth/register.html" class="btn btn-outline">Tạo tài khoản Khách hàng (UC01)</a>
+      </div>
+
+      <div class="portal-grid" id="actorPortalsGrid"></div>
+    </section>
+
+    <section class="container" style="padding-top:48px;" id="ucDirectorySection">
+      <div class="card card-elevated" style="padding:28px;">
+        <div class="card-header">
+          <div>
+            <span class="badge badge-brand mb-2">Bản đồ đặc tả Use Case (Chương 1.2)</span>
+            <h2 style="font-size:var(--text-2xl); font-weight:900; letter-spacing:-0.025em;">12 Nhóm Use Case (UC01 – UC12)</h2>
+            <p class="card-subtitle">Mỗi thẻ Use Case dẫn trực tiếp tới màn hình và chức năng tương ứng (bao gồm cả các luồng <code>&lt;&lt;include&gt;&gt;</code> và <code>&lt;&lt;extend&gt;&gt;</code>).</p>
+          </div>
+          <div class="tabs" id="ucFilterTabs"></div>
+        </div>
+
+        <div class="uc-map-grid" id="ucMapGrid"></div>
+      </div>
+    </section>
+
+    <section class="container" style="padding-top:40px; padding-bottom:60px;">
+      <div class="card" style="padding:26px;">
+        <div class="card-header">
+          <div>
+            <span class="badge badge-info mb-2">Kiến trúc dữ liệu (Class Diagram &amp; ERD)</span>
+            <h2 class="card-title">13 Lớp đối tượng cốt lõi được hiện thực hóa</h2>
+            <p class="card-subtitle">Phạm vi phần mềm web bám sát thiết kế hướng đối tượng trong tài liệu báo cáo của Nhóm 2.</p>
+          </div>
+          <span class="badge badge-neutral">HTML5 • CSS3 • Modular Vanilla JS</span>
+        </div>
+
+        <div class="kpi-grid" id="domainClassesGrid"></div>
+      </div>
+    </section>
   </main>
 
-  <script src="assets/js/store.js"></script>
-  <script src="assets/js/ui.js"></script>
-  <script>
-    document.getElementById('homeLogo').src = FOOD_ART.mascot;
-    document.getElementById('homeArt').src = FOOD_ART.comboCay;
+  <footer style="border-top:1px solid var(--border-subtle); background:var(--bg-surface); padding:24px 0;">
+    <div class="container flex items-center justify-between flex-wrap gap-3" style="font-size:13px; color:var(--ink-secondary);">
+      <div><strong>JollyPOS</strong> — Đồ án Phân tích &amp; Thiết kế Hệ thống • Nhóm 2 (KHMT K24A)</div>
+      <div>Thành viên: Phạm Đức Thái • Nguyễn Hoài Nam • Nguyễn Hoàng Hiệp • Nông Duy Thịnh • Lê Đức Anh Dũng</div>
+    </div>
+  </footer>
 
-    document.getElementById('ucDirectory').innerHTML = UC_PAGES.map(p => `
-      <a href="${p.file}" class="uc-card">
-        <div>
-          <span class="uc-card__code">${p.code}</span>
-          <div class="uc-card__title">${p.title}</div>
-          <div class="uc-card__actor">Tác nhân: ${p.actor}</div>
-        </div>
-        <div style="font-size:12px; font-weight:700; color:var(--jb-red);">Mở trang ${p.file} →</div>
-      </a>
-    `).join('');
-  </script>
+  <script src="assets/js/core/config.js"></script>
+  <script src="assets/js/core/artwork.js"></script>
+  <script src="assets/js/core/store.js"></script>
+  <script src="assets/js/ui/components.js"></script>
+  <script src="assets/js/services/auth.service.js"></script>
+  <script src="assets/js/ui/shell.js"></script>
+  <script src="assets/js/pages/landing.js"></script>
 </body>
 </html>

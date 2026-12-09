@@ -1,0 +1,172 @@
+(function (global) {
+  function releaseOrderResources(db, order) {
+    if (order.maBan) {
+      const tbl = db.tables.find(t => t.maBan === order.maBan);
+      if (tbl && tbl.trangThaiBan === 'Đang phục vụ') tbl.trangThaiBan = 'Trống';
+    }
+    if (order.soChuong) {
+      const bell = db.bells.find(b => b.soChuong === order.soChuong);
+      if (bell) bell.dangDung = false;
+    }
+  }
+
+  function kiemTraHoaDon(maDon, { khop, saiLechNote = '' }) {
+    const db = global.JollyStore.getStore();
+    const order = db.orders.find(o => o.maDon === maDon);
+    if (!order) return { ok: false, message: 'Không tìm thấy hóa đơn.' };
+
+    if (khop) {
+      order.hoaDon.daDoiChieu = true;
+      order.saiLechNote = '';
+      global.JollyStore.saveStore(db);
+      return { ok: true, message: `Đã xác nhận hóa đơn ${order.hoaDon.maHoaDon} khớp thực tế phục vụ.` };
+    }
+
+    order.hoaDon.daDoiChieu = false;
+    order.saiLechNote = (saiLechNote || '').trim() || 'Sai lệch số lượng món trên hóa đơn — cần phục vụ/quản lý điều chỉnh.';
+    global.JollyStore.saveStore(db);
+    return { ok: true, message: `Đã gửi cảnh báo sai lệch cho Phục vụ/Quản lý đối với ${order.hoaDon.maHoaDon} (UC08.1 - Ngoại lệ A1).` };
+  }
+
+  function xacNhanThanhToan(maDon, payments) {
+    const db = global.JollyStore.getStore();
+    const order = db.orders.find(o => o.maDon === maDon);
+    if (!order) return { ok: false, message: 'Không tìm thấy hóa đơn.' };
+
+    const remaining = Math.max(0, order.hoaDon.tongTienCanThu - order.hoaDon.tongTienDaNhan);
+    if (remaining === 0) {
+      return { ok: false, message: 'Hóa đơn này đã được thanh toán đủ.' };
+    }
+
+    const validEntries = (payments || [])
+      .map(p => ({ phuongThuc: p.phuongThuc, soTien: Math.max(0, Number(p.soTien) || 0) }))
+      .filter(p => p.soTien > 0);
+
+    const totalTendered = validEntries.reduce((s, p) => s + p.soTien, 0);
+    if (totalTendered < remaining) {
+      return {
+        ok: false,
+        code: 'A2',
+        message: `Số tiền nhận (${global.JollyUtils.formatVND(totalTendered)}) chưa đủ so với số tiền cần thu (${global.JollyUtils.formatVND(remaining)}). Vui lòng kiểm tra lại (UC08 - Ngoại lệ A2).`
+      };
+    }
+
+    const tienThoiLai = Math.max(0, totalTendered - remaining);
+    let leftToApply = remaining;
+    const now = global.JollyUtils.nowString();
+    const cashierId = db.currentUser?.maNhanVien || 'NV02';
+
+    validEntries.forEach(entry => {
+      if (leftToApply <= 0) return;
+      const applied = Math.min(entry.soTien, leftToApply);
+      leftToApply -= applied;
+      const seq = db.nextPaymentSeq || 102;
+      db.nextPaymentSeq = seq + 1;
+
+      order.hoaDon.thanhToanLogs.push({
+        maThanhToan: `TT-${seq}`,
+        maNhanVienThuNgan: cashierId,
+        thoiGianXacNhan: now,
+        daXacNhan: true,
+        soTienXacNhan: applied,
+        phuongThuc: entry.phuongThuc,
+        loai: 'Thanh toán chính'
+      });
+    });
+
+    order.hoaDon.tongTienDaNhan += remaining;
+    order.hoaDon.daDoiChieu = true;
+    order.hoaDon.trangThai = 'Đã thanh toán';
+    order.trangThai = 'Hoàn tất';
+    order.saiLechNote = '';
+    releaseOrderResources(db, order);
+
+    global.JollyStore.saveStore(db);
+    return {
+      ok: true,
+      order,
+      tienThoiLai,
+      message: `Hoàn tất thanh toán hóa đơn ${order.hoaDon.maHoaDon}!${tienThoiLai > 0 ? ' Tiền thối lại: ' + global.JollyUtils.formatVND(tienThoiLai) : ''}`
+    };
+  }
+
+  function themMonBoSung(maDon, maMon, soLuong = 1, ghiChuMon = 'Gọi thêm bổ sung') {
+    const db = global.JollyStore.getStore();
+    const order = db.orders.find(o => o.maDon === maDon);
+    const dish = db.menu.find(m => m.maMon === maMon);
+    if (!order || !dish) return { ok: false, message: 'Không tìm thấy đơn hoặc món ăn.' };
+    if (dish.trangThaiMon === 'Hết món') {
+      return { ok: false, message: `Món "${dish.tenMon}" hiện đã hết.` };
+    }
+
+    const qty = Math.max(1, Number(soLuong) || 1);
+    const amount = dish.donGia * qty;
+    order.items.push({
+      maChiTiet: `CT-EX-${Date.now()}`,
+      maMon: dish.maMon,
+      tenMon: `${dish.tenMon} (Bổ sung)`,
+      soLuong: qty,
+      donGia: dish.donGia,
+      ghiChuMon: (ghiChuMon || '').trim()
+    });
+    order.hoaDon.tongTienCanThu += amount;
+    order.hoaDon.trangThai = order.hoaDon.tongTienDaNhan > 0 ? 'Chờ thanh toán bổ sung' : 'Chờ thanh toán';
+    if (order.trangThai === 'Hoàn tất') {
+      order.trangThai = 'Đang chế biến';
+    }
+
+    global.JollyStore.saveStore(db);
+    return { ok: true, order, amount, message: `Đã ghi nhận phát sinh ${qty}x ${dish.tenMon} (+${global.JollyUtils.formatVND(amount)}).` };
+  }
+
+  function xacNhanThanhToanBoSung(maDon, { soTien, phuongThuc }) {
+    const db = global.JollyStore.getStore();
+    const order = db.orders.find(o => o.maDon === maDon);
+    if (!order) return { ok: false, message: 'Không tìm thấy hóa đơn.' };
+
+    const extraDue = Math.max(0, order.hoaDon.tongTienCanThu - order.hoaDon.tongTienDaNhan);
+    const paidAmount = Number(soTien) || 0;
+
+    if (extraDue === 0) {
+      return { ok: false, code: 'A1', message: 'Hóa đơn hiện không có khoản phát sinh nào cần thu thêm.' };
+    }
+    if (paidAmount !== extraDue) {
+      return {
+        ok: false,
+        code: 'A1',
+        message: `Cảnh báo chênh lệch (UC08.2 - A1): Số tiền bổ sung nhập (${global.JollyUtils.formatVND(paidAmount)}) không khớp khoản phát sinh cần thu (${global.JollyUtils.formatVND(extraDue)}).`
+      };
+    }
+
+    const seq = db.nextPaymentSeq || 102;
+    db.nextPaymentSeq = seq + 1;
+    order.hoaDon.thanhToanLogs.push({
+      maThanhToan: `TT-${seq}`,
+      maNhanVienThuNgan: db.currentUser?.maNhanVien || 'NV02',
+      thoiGianXacNhan: global.JollyUtils.nowString(),
+      daXacNhan: true,
+      soTienXacNhan: paidAmount,
+      phuongThuc: phuongThuc || 'Tiền mặt',
+      loai: 'Thanh toán bổ sung'
+    });
+
+    order.hoaDon.tongTienDaNhan += paidAmount;
+    order.hoaDon.trangThai = 'Đã thanh toán';
+    order.trangThai = 'Hoàn tất';
+    releaseOrderResources(db, order);
+
+    global.JollyStore.saveStore(db);
+    return {
+      ok: true,
+      order,
+      message: `Đã cộng dồn ${global.JollyUtils.formatVND(paidAmount)} và hoàn tất thanh toán hóa đơn ${order.hoaDon.maHoaDon}!`
+    };
+  }
+
+  global.BillingService = {
+    kiemTraHoaDon,
+    xacNhanThanhToan,
+    themMonBoSung,
+    xacNhanThanhToanBoSung
+  };
+})(window);

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý thực đơn món — Quản lý JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/layouts.css">
+</head>
+<body data-root="../..">
+  <div class="workspace-shell">
+    <aside class="workspace-sidebar no-print" id="workspaceSidebar"></aside>
+
+    <div class="workspace-main">
+      <header class="workspace-topbar no-print" id="workspaceTopbar"></header>
+
+      <main class="workspace-content">
+        <section class="kpi-grid mb-5" id="menuKpiGrid"></section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Danh sách thực đơn &amp; Tình trạng tồn kho (UC09)</h2>
+              <p class="card-subtitle">Thêm món mới, điều chỉnh đơn giá, đồng bộ tồn kho (Đủ / Sắp hết / Hết) và trạng thái phục vụ lên giao diện Khách &amp; Phục vụ.</p>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="ManagerMenuPage.openModal()">+ Thêm món mới</button>
+          </div>
+
+          <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+            <div class="input-icon-wrap" style="flex:1; min-width:220px; max-width:360px;">
+              <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" id="mgrMenuSearch" class="form-control" placeholder="Tìm mã món hoặc tên món...">
+            </div>
+
+            <div class="chip-group" id="mgrMenuCatChips"></div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Món ăn</th>
+                  <th>Danh mục</th>
+                  <th class="text-right">Đơn giá</th>
+                  <th>Tồn kho</th>
+                  <th>Trạng thái</th>
+                  <th class="text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="mgrMenuTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="dishManageModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="badge badge-brand mb-1">UC09 • Lớp MonAn</span>
+          <h3 class="modal-title" id="dishModalTitle">Thêm món ăn mới</h3>
+        </div>
+        <button type="button" class="modal-close" onclick="ManagerMenuPage.closeModal()">&times;</button>
+      </div>
+
+      <div id="dishFormAlert" class="alert alert-danger mb-4 hidden"></div>
+
+      <form id="dishManageForm" novalidate>
+        <input type="hidden" id="editDishCode">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="dishCodeInput">Mã món</label>
+            <input type="text" id="dishCodeInput" class="form-control" placeholder="VD: M11">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="dishCatInput">Danh mục</label>
+            <select id="dishCatInput" class="form-control"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="dishNameInput">Tên món ăn *</label>
+          <input type="text" id="dishNameInput" class="form-control" placeholder="Nhập tên món ăn" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="dishDescInput">Mô tả chi tiết</label>
+          <textarea id="dishDescInput" rows="2" class="form-control" placeholder="Thành phần món, sốt chấm đi kèm..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="dishPriceInput">Đơn giá (VNĐ) *</label>
+            <input type="number" id="dishPriceInput" class="form-control num" step="1000" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="dishStockInput">Tình trạng tồn kho</label>
+            <select id="dishStockInput" class="form-control">
+              <option value="Đủ">Đủ (Còn món)</option>
+              <option value="Sắp hết">Sắp hết (Còn món)</option>
+              <option value="Hết">Hết (Tự động chuyển Hết món)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="flex items-center gap-2" style="font-size:13.5px; font-weight:600; cursor:pointer;">
+            <input type="checkbox" id="dishFeaturedInput">
+            <span>Đánh dấu là món Bán chạy / Nổi bật trên trang khách hàng</span>
+          </label>
+        </div>
+
+        <div class="flex gap-2 justify-between mt-4">
+          <button type="button" class="btn btn-outline" onclick="ManagerMenuPage.closeModal()">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu thay đổi thực đơn</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../../assets/js/core/config.js"></script>
+  <script src="../../assets/js/core/artwork.js"></script>
+  <script src="../../assets/js/core/store.js"></script>
+  <script src="../../assets/js/ui/components.js"></script>
+  <script src="../../assets/js/services/auth.service.js"></script>
+  <script src="../../assets/js/services/admin.service.js"></script>
+  <script src="../../assets/js/ui/shell.js"></script>
+  <script src="../../assets/js/pages/manager-menu.js"></script>
+</body>
+</html>

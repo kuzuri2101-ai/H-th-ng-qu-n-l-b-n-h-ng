@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thu ngân &amp; Thanh toán hóa đơn — JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/layouts.css">
+</head>
+<body data-root="../..">
+  <div class="workspace-shell">
+    <aside class="workspace-sidebar no-print" id="workspaceSidebar"></aside>
+
+    <div class="workspace-main">
+      <header class="workspace-topbar no-print" id="workspaceTopbar"></header>
+
+      <main class="workspace-content">
+
+        <section class="kpi-grid mb-5 no-print" id="cashierKpiGrid"></section>
+
+        <div class="pos-split">
+
+          <section class="card no-print">
+            <div class="card-header" style="margin-bottom:12px;">
+              <div>
+                <h2 class="card-title">Danh sách hóa đơn</h2>
+                <p class="card-subtitle">Tra cứu theo mã HĐ, mã đơn hoặc số bàn (UC08.1).</p>
+              </div>
+            </div>
+
+            <div class="input-icon-wrap mb-3">
+              <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" id="billSearchInput" class="form-control" placeholder="HD-1025, ORD-1025, B05...">
+            </div>
+
+            <div class="chip-group mb-4" id="billFilterChips">
+              <button type="button" class="chip active" data-filter="unpaid">Chờ thanh toán</button>
+              <button type="button" class="chip" data-filter="extra">Cần bổ sung</button>
+              <button type="button" class="chip" data-filter="paid">Đã thanh toán</button>
+              <button type="button" class="chip" data-filter="all">Tất cả</button>
+            </div>
+
+            <div id="billsListContainer" class="flex-col gap-2"></div>
+          </section>
+
+          <section id="billDetailContainer"></section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="../../assets/js/core/config.js"></script>
+  <script src="../../assets/js/core/artwork.js"></script>
+  <script src="../../assets/js/core/store.js"></script>
+  <script src="../../assets/js/ui/components.js"></script>
+  <script src="../../assets/js/services/auth.service.js"></script>
+  <script src="../../assets/js/services/billing.service.js"></script>
+  <script src="../../assets/js/ui/shell.js"></script>
+  <script src="../../assets/js/pages/cashier-billing.js"></script>
+</body>
+</html>

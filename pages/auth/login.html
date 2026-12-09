@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập &amp; Khôi phục tài khoản — JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/layouts.css">
+</head>
+<body data-root="../.." data-page="login">
+  <div class="auth-page">
+
+    <aside class="auth-showcase">
+      <div>
+        <a href="../../index.html" class="brand-mark" style="color:#fff;">
+          <div class="brand-mark__badge" style="background:#fff;">
+            <img id="authBrandImg" width="34" height="34" alt="JollyPOS">
+          </div>
+          <div>
+            <span>JollyPOS</span>
+            <span class="brand-mark__sub" style="color:rgba(255,255,255,0.78);">Nhóm 2 • KHMT K24A</span>
+          </div>
+        </a>
+      </div>
+
+      <div style="position:relative; z-index:2;">
+        <span class="hero-eyebrow">UC02 • UC02.1 • Phân quyền 4 vai trò</span>
+        <h1 style="font-size:2.3rem; font-weight:900; line-height:1.15; letter-spacing:-0.025em; margin-bottom:14px;">
+          Một tài khoản, đúng không gian làm việc.
+        </h1>
+        <p style="opacity:0.88; font-size:15px; max-width:44ch; margin-bottom:26px;">
+          Hệ thống tự động xác thực lớp <code>NguoiDung</code> và điều hướng tới phân hệ Khách hàng, Nhân viên phục vụ, Thu ngân hoặc Quản lý.
+        </p>
+
+        <div style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.22); border-radius:16px; padding:18px; backdrop-filter:blur(8px);">
+          <div style="font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--brand-accent); margin-bottom:10px;">
+            Tài khoản demo nhanh (Mật khẩu: 123456)
+          </div>
+          <div class="demo-accounts-grid" id="demoQuickFill"></div>
+        </div>
+      </div>
+
+      <div style="font-size:12.5px; opacity:0.76; position:relative; z-index:2;">
+        <a href="../../index.html" style="text-decoration:underline;">← Quay về trang tổng quan JollyPOS</a>
+      </div>
+    </aside>
+
+    <main class="auth-panel">
+      <div class="auth-card animate-in">
+        <div class="flex items-center justify-between mb-4">
+          <a href="../../index.html" class="text-secondary fw-700" style="font-size:13px;">← Trang chủ</a>
+          <button type="button" class="btn btn-outline btn-sm" onclick="JollyShell.openGuideDrawer()">Bản đồ UC</button>
+        </div>
+
+        <div class="tabs w-full mb-5" style="display:grid; grid-template-columns:1fr 1fr;">
+          <button type="button" class="tab-btn active" id="tabLoginBtn" onclick="AuthPage.switchMode('login')">Đăng nhập</button>
+          <button type="button" class="tab-btn" id="tabRecoverBtn" onclick="AuthPage.switchMode('recover')">Khôi phục (UC02.1)</button>
+        </div>
+
+        <div id="lockoutBanner" class="alert alert-danger mb-4 hidden"></div>
+
+        <div id="authFeedback" class="alert mb-4 hidden"></div>
+
+        <section id="loginView">
+          <h2 class="card-title" style="font-size:1.5rem;">Đăng nhập hệ thống</h2>
+          <p class="card-subtitle mb-5">Nhập thông tin tài khoản Khách hàng hoặc Nhân viên.</p>
+
+          <form id="loginForm" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="loginUsername">Tên đăng nhập</label>
+              <input type="text" id="loginUsername" class="form-control" placeholder="khach / phucvu / thungan / quanly" autocomplete="username" required>
+            </div>
+
+            <div class="form-group">
+              <div class="flex items-center justify-between mb-1">
+                <label class="form-label" for="loginPassword" style="margin-bottom:0;">Mật khẩu</label>
+                <button type="button" class="text-brand fw-700" style="font-size:12px;" onclick="AuthPage.switchMode('recover')">Quên hoặc lỗi đăng nhập?</button>
+              </div>
+              <input type="password" id="loginPassword" class="form-control" placeholder="Nhập mật khẩu (mặc định 123456)" autocomplete="current-password" required>
+            </div>
+
+            <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-lg w-full mt-2">Đăng nhập</button>
+          </form>
+
+          <div class="mt-4 mobile-only" style="padding-top:16px; border-top:1px solid var(--border-subtle);">
+            <div class="text-muted text-center" style="font-size:12px; margin-bottom:10px;">Điền nhanh tài khoản demo</div>
+            <div class="flex flex-wrap gap-2 justify-between" id="mobileQuickFill"></div>
+          </div>
+
+          <p class="text-center text-secondary mt-5" style="font-size:13.5px;">
+            Chưa có tài khoản khách hàng?
+            <a href="register.html" class="text-brand fw-800">Đăng ký ngay</a>
+          </p>
+        </section>
+
+        <section id="recoverView" class="hidden">
+          <h2 class="card-title" style="font-size:1.45rem;">Xử lý đăng nhập lỗi &amp; Đặt lại mật khẩu</h2>
+          <p class="card-subtitle mb-5">Nhập tên đăng nhập hoặc số điện thoại liên kết để đặt lại mật khẩu và mở khóa tạm (nếu nhập sai quá 5 lần).</p>
+
+          <form id="recoverForm" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="recoverIdentifier">Tên đăng nhập hoặc Số điện thoại liên kết</label>
+              <input type="text" id="recoverIdentifier" class="form-control" placeholder="VD: khach hoặc 0912345678" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="recoverNewPass">Mật khẩu mới</label>
+              <input type="password" id="recoverNewPass" class="form-control" placeholder="Tối thiểu 6 ký tự" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg w-full mt-2">Gửi yêu cầu cập nhật mật khẩu</button>
+          </form>
+
+          <p class="text-center mt-4" style="font-size:13.5px;">
+            <button type="button" class="text-brand fw-800" onclick="AuthPage.switchMode('login')">← Quay lại màn hình đăng nhập</button>
+          </p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../assets/js/core/config.js"></script>
+  <script src="../../assets/js/core/artwork.js"></script>
+  <script src="../../assets/js/core/store.js"></script>
+  <script src="../../assets/js/ui/components.js"></script>
+  <script src="../../assets/js/services/auth.service.js"></script>
+  <script src="../../assets/js/ui/shell.js"></script>
+  <script src="../../assets/js/pages/auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thực đơn &amp; Gọi món — JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/layouts.css">
+</head>
+<body data-root="../.." class="has-bottom-nav">
+  <div id="appHeader"></div>
+
+  <main class="container" style="padding-top:24px; padding-bottom:48px;">
+
+    <div id="storeClosedAlert" class="alert alert-warning mb-4 hidden"></div>
+
+    <section class="card card-elevated mb-5" style="background:linear-gradient(120deg, #FFFFFF 60%, #FFF8EE 100%);">
+      <div class="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <span class="badge badge-brand mb-2">Khách hàng • UC04 &amp; UC05</span>
+          <h1 style="font-size:var(--text-2xl); font-weight:900; letter-spacing:-0.025em;">Thực đơn JollyPOS hôm nay</h1>
+          <p class="card-subtitle">Chọn món yêu thích, tùy chỉnh ghi chú chế biến (UC05.1) và gửi đơn trực tiếp tới bộ phận phục vụ.</p>
+        </div>
+
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="tabs" role="group" aria-label="Hình thức dùng món">
+            <button type="button" class="tab-btn" id="modeDineInBtn" onclick="CustomerMenuPage.setDiningMode('Tại quán')">Ăn tại quán</button>
+            <button type="button" class="tab-btn" id="modeTakeawayBtn" onclick="CustomerMenuPage.setDiningMode('Mang về')">Mua mang về</button>
+          </div>
+          <a href="tables.html" class="btn btn-outline" id="selectedTableChip">Chọn bàn (46 bàn)</a>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between flex-wrap gap-3 mt-4">
+        <div class="input-icon-wrap" style="flex:1; min-width:240px; max-width:460px;">
+          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="menuSearchInput" class="form-control" placeholder="Tìm món ăn, combo, nước uống...">
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="badge badge-success" id="availableDishesCount">0 món đang phục vụ</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="storefront-grid">
+      <div>
+        <div class="category-pills mb-4" id="categoryPills"></div>
+        <div class="menu-grid" id="customerMenuGrid"></div>
+
+        <section class="card mt-6" id="myOrdersSection">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Đơn gọi món gần đây của quán / của bạn</h2>
+              <p class="card-subtitle">Theo dõi trạng thái xử lý từ Nhân viên phục vụ và số bàn / số chuông rung.</p>
+            </div>
+            <span class="badge badge-info" id="activeOrdersBadge">0 đơn đang phục vụ</span>
+          </div>
+          <div id="customerOrdersList" class="flex-col gap-3"></div>
+        </section>
+      </div>
+
+      <aside class="card card-elevated cart-panel" id="orderCartPanel">
+        <div class="card-header" style="margin-bottom:12px;">
+          <div>
+            <h2 class="card-title">Đơn gọi món của bạn</h2>
+            <div class="text-muted" style="font-size:12px;" id="cartContextSummary">Tại quán • Bàn B03</div>
+          </div>
+          <span class="badge badge-brand num" id="cartItemCountBadge">0 món</span>
+        </div>
+
+        <div id="cartItemsContainer"></div>
+
+        <div style="border-top:1.5px solid var(--border-subtle); padding-top:14px; margin-top:14px;">
+          <div class="flex items-center justify-between mb-1" style="font-size:13px; color:var(--ink-secondary);">
+            <span>Số lượng món</span>
+            <strong class="num" id="cartQtySummary">0</strong>
+          </div>
+          <div class="flex items-center justify-between mb-4">
+            <span class="fw-700">Tổng tạm tính</span>
+            <span class="num fw-800 text-brand" style="font-size:1.3rem;" id="cartTotalPrice">0 đ</span>
+          </div>
+
+          <div class="flex-col gap-2">
+            <button type="button" class="btn btn-primary btn-lg w-full" id="submitOrderBtn" onclick="CustomerMenuPage.submitOrder()">
+              Xác nhận gửi đơn gọi món
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm w-full" id="cancelOrderBtn" onclick="CustomerMenuPage.cancelOrder()">
+              Hủy thao tác gọi món (Ngoại lệ A2)
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="dishNoteModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="badge badge-accent mb-1">UC05.1 • Ghi chú &amp; Chỉnh sửa món</span>
+          <h3 class="modal-title" id="noteModalTitle">Tùy chỉnh món ăn</h3>
+          <div class="text-brand fw-800 num mt-1" id="noteModalPrice">0 đ</div>
+        </div>
+        <button type="button" class="modal-close" onclick="CustomerMenuPage.closeNoteModal()" aria-label="Đóng">&times;</button>
+      </div>
+
+      <form id="noteModalForm">
+        <input type="hidden" id="noteModalMode" value="add">
+        <input type="hidden" id="noteModalDishId" value="">
+        <input type="hidden" id="noteModalCartIdx" value="-1">
+
+        <div class="form-group">
+          <label class="form-label">Gợi ý ghi chú nhanh</label>
+          <div class="chip-group" id="quickNoteChips"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="noteModalInput">Ghi chú chế biến riêng cho bếp</label>
+          <textarea id="noteModalInput" rows="3" class="form-control" placeholder="VD: Ít cay, không hành, tách riêng sốt chấm..."></textarea>
+        </div>
+
+        <div class="form-group flex items-center justify-between" style="background:var(--bg-canvas); padding:12px 14px; border-radius:var(--radius-md);">
+          <div>
+            <div class="fw-700" style="font-size:14px;">Số lượng phần ăn</div>
+            <div class="text-muted" style="font-size:12px;">Điều chỉnh số lượng trước khi lưu</div>
+          </div>
+          <div class="stepper">
+            <button type="button" onclick="CustomerMenuPage.stepModalQty(-1)">−</button>
+            <span id="noteModalQty" class="num">1</span>
+            <button type="button" onclick="CustomerMenuPage.stepModalQty(1)">+</button>
+          </div>
+        </div>
+
+        <div class="flex gap-2 mt-4">
+          <button type="button" class="btn btn-danger-ghost hidden" id="noteModalDeleteBtn" onclick="CustomerMenuPage.deleteFromModal()">Xóa món</button>
+          <button type="submit" class="btn btn-primary btn-lg w-full" id="noteModalSaveBtn">Lưu vào đơn gọi món</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="authPromptModal">
+    <div class="modal-dialog" style="max-width:440px;">
+      <div class="modal-header">
+        <div>
+          <span class="badge badge-info mb-1">Yêu cầu xác thực (UC02)</span>
+          <h3 class="modal-title">Đăng nhập để gửi đơn</h3>
+        </div>
+        <button type="button" class="modal-close" onclick="CustomerMenuPage.closeAuthPrompt()">&times;</button>
+      </div>
+      <p class="text-secondary mb-5" style="font-size:14px;">
+        Theo đặc tả <strong>UC05 (&lt;&lt;include&gt;&gt; UC02)</strong>, khách hàng cần đăng nhập phiên làm việc trước khi gửi đơn gọi món vào hệ thống.
+      </p>
+      <div class="flex-col gap-2">
+        <a href="../auth/login.html?next=pages/customer/menu.html" class="btn btn-primary btn-lg w-full">Tới trang Đăng nhập (UC02)</a>
+        <button type="button" class="btn btn-outline w-full" onclick="CustomerMenuPage.quickCustomerLogin()">Đăng nhập nhanh tài khoản mẫu (khach)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/js/core/config.js"></script>
+  <script src="../../assets/js/core/artwork.js"></script>
+  <script src="../../assets/js/core/store.js"></script>
+  <script src="../../assets/js/ui/components.js"></script>
+  <script src="../../assets/js/services/auth.service.js"></script>
+  <script src="../../assets/js/services/order.service.js"></script>
+  <script src="../../assets/js/ui/shell.js"></script>
+  <script src="../../assets/js/pages/customer-menu.js"></script>
+</body>
+</html>
