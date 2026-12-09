@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UC02.1: Xử lý đăng nhập lỗi — JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="ucShell"></div>
+
+  <main class="container" style="max-width:480px; margin-top:24px;">
+    <div class="card">
+      <h1 class="section-title" style="margin-bottom:4px;">UC02.1: Xử lý đăng nhập lỗi</h1>
+      <p style="font-size:13px; color:var(--jb-text-secondary); margin-bottom:16px;">Thông báo nguyên nhân đăng nhập không thành công và hỗ trợ sửa/khôi phục mật khẩu.</p>
+
+      <div id="lockBanner" style="display:none; padding:10px 12px; border-radius:8px; background:var(--jb-red-soft); color:var(--jb-red); font-size:13px; font-weight:700; margin-bottom:14px;"></div>
+      <div id="uc021Msg" style="display:none; padding:10px 12px; border-radius:8px; font-size:13px; font-weight:600; margin-bottom:14px;"></div>
+
+      <form onsubmit="submitUC021(event)">
+        <div class="form-group">
+          <label class="form-label">Tên đăng nhập / SĐT liên kết</label>
+          <input type="text" id="recKey" class="form-control" placeholder="Nhập tên đăng nhập (vd: khach)" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mật khẩu mới</label>
+          <input type="password" id="recPass" class="form-control" minlength="6" placeholder="Tối thiểu 6 ký tự" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Gửi thông tin sửa mật khẩu</button>
+      </form>
+
+      <div style="margin-top:14px; text-align:center; font-size:13px;">
+        <a href="uc02.html" style="color:var(--jb-red); font-weight:700;">← Quay lại UC02: Đăng nhập</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    initUcShell('UC02.1');
+
+    function checkLockStatus() {
+      const lockedUntil = Number(localStorage.getItem('jolly_login_lock_until') || 0);
+      const banner = document.getElementById('lockBanner');
+      if (Date.now() < lockedUntil) {
+        const sec = Math.ceil((lockedUntil - Date.now()) / 1000);
+        banner.style.display = 'block';
+        banner.textContent = `Cảnh báo (A1): Bạn đã nhập sai quá số lần quy định. Tạm khóa đăng nhập còn ${sec} giây.`;
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+    checkLockStatus();
+    setInterval(checkLockStatus, 1000);
+
+    function submitUC021(e) {
+      e.preventDefault();
+      const key = document.getElementById('recKey').value.trim();
+      const newPass = document.getElementById('recPass').value;
+      const db = getStore();
+      const user = db.users.find(u => u.tenDangNhap === key || u.soDienThoai === key);
+      const msg = document.getElementById('uc021Msg');
+      msg.style.display = 'block';
+
+      if (!user) {
+        msg.style.background = 'var(--jb-red-soft)';
+        msg.style.color = 'var(--jb-red)';
+        msg.textContent = 'Không tìm thấy tài khoản liên kết.';
+        return;
+      }
+
+      user.matKhau = newPass;
+      saveStore(db);
+      localStorage.removeItem('jolly_login_lock_until');
+      localStorage.setItem('jolly_login_fails', '0');
+      checkLockStatus();
+      msg.style.background = 'var(--jb-green-soft)';
+      msg.style.color = 'var(--jb-green)';
+      msg.textContent = `Đã xử lý & cập nhật mật khẩu cho tài khoản "${user.tenDangNhap}". Bạn có thể thực hiện đăng nhập lại ở UC02.`;
+    }
+  </script>
+</body>
+</html>

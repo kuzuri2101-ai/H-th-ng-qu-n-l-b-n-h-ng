@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UC02: Đăng nhập — JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="ucShell"></div>
+
+  <main class="container" style="max-width:480px; margin-top:24px;">
+    <div class="card">
+      <h1 class="section-title" style="margin-bottom:4px;">UC02: Đăng nhập</h1>
+      <p style="font-size:13px; color:var(--jb-text-secondary); margin-bottom:16px;">Xác thực tài khoản Khách hàng / Nhân viên để truy cập phiên làm việc.</p>
+
+      <div id="uc02Msg" style="display:none; padding:10px 12px; border-radius:8px; font-size:13px; font-weight:600; margin-bottom:14px;"></div>
+
+      <form onsubmit="submitUC02(event)">
+        <div class="form-group">
+          <label class="form-label">Tên đăng nhập</label>
+          <input type="text" id="loginUser" class="form-control" placeholder="khach / phucvu / thungan / quanly" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mật khẩu</label>
+          <input type="password" id="loginPass" class="form-control" placeholder="Mặc định: 123456" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Đăng nhập</button>
+      </form>
+
+      <div style="display:flex; justify-content:space-between; margin-top:14px; font-size:13px;">
+        <a href="uc02-1.html" style="color:var(--jb-red); font-weight:700;">Xử lý đăng nhập lỗi (UC02.1)</a>
+        <a href="uc05.html" style="color:var(--jb-text-secondary); font-weight:600;">Tới UC05: Gọi món →</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    initUcShell('UC02');
+
+    function showUC02Msg(ok, text) {
+      const el = document.getElementById('uc02Msg');
+      el.style.display = 'block';
+      el.style.background = ok ? 'var(--jb-green-soft)' : 'var(--jb-red-soft)';
+      el.style.color = ok ? 'var(--jb-green)' : 'var(--jb-red)';
+      el.textContent = text;
+    }
+
+    function submitUC02(e) {
+      e.preventDefault();
+      const lockedUntil = Number(localStorage.getItem('jolly_login_lock_until') || 0);
+      if (Date.now() < lockedUntil) {
+        location.href = 'uc02-1.html';
+        return;
+      }
+
+      const username = document.getElementById('loginUser').value.trim();
+      const password = document.getElementById('loginPass').value;
+      const db = getStore();
+      const user = db.users.find(u => u.tenDangNhap === username);
+
+      if (!user || user.matKhau !== password) {
+        const fails = Number(localStorage.getItem('jolly_login_fails') || 0) + 1;
+        localStorage.setItem('jolly_login_fails', String(fails));
+        if (fails >= 5) {
+          localStorage.setItem('jolly_login_lock_until', String(Date.now() + 30000));
+          localStorage.setItem('jolly_login_fails', '0');
+          location.href = 'uc02-1.html';
+          return;
+        }
+        showUC02Msg(false, `Sai thông tin hoặc tài khoản không tồn tại (Lần sai ${fails}/5). Chuyển sang UC02.1 nếu cần khôi phục.`);
+        return;
+      }
+
+      if (user.trangThai === 'Đã khóa') {
+        showUC02Msg(false, 'Lỗi (A1): Tài khoản này đang bị khóa.');
+        return;
+      }
+
+      localStorage.setItem('jolly_login_fails', '0');
+      db.currentUser = {
+        tenDangNhap: user.tenDangNhap,
+        hoTen: user.hoTen,
+        role: user.vaiTro,
+        soDienThoai: user.soDienThoai
+      };
+      saveStore(db);
+      initUcShell('UC02');
+      showUC02Msg(true, `Đăng nhập thành công! Phiên làm việc: ${user.hoTen} (${user.vaiTro}).`);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UC01: Đăng ký — JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="ucShell"></div>
+
+  <main class="container" style="max-width:480px; margin-top:24px;">
+    <div class="card">
+      <h1 class="section-title" style="margin-bottom:4px;">UC01: Đăng ký tài khoản</h1>
+      <p style="font-size:13px; color:var(--jb-text-secondary); margin-bottom:16px;">Tạo tài khoản khách hàng mới để sử dụng chức năng gọi món.</p>
+
+      <div id="uc01Msg" style="display:none; padding:10px 12px; border-radius:8px; font-size:13px; font-weight:600; margin-bottom:14px;"></div>
+
+      <form onsubmit="submitUC01(event)" novalidate>
+        <div class="form-group">
+          <label class="form-label">Họ và tên *</label>
+          <input type="text" id="regName" class="form-control" placeholder="Nhập họ tên">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Số điện thoại / Email *</label>
+          <input type="text" id="regContact" class="form-control" placeholder="09xxxxxxxx hoặc email">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tên đăng nhập *</label>
+          <input type="text" id="regUser" class="form-control" placeholder="Tên đăng nhập">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mật khẩu *</label>
+          <input type="password" id="regPass" class="form-control" placeholder="Tối thiểu 6 ký tự">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Xác nhận đăng ký</button>
+      </form>
+
+      <div style="margin-top:14px; text-align:center; font-size:13px;">
+        Đã có tài khoản? <a href="uc02.html" style="color:var(--jb-red); font-weight:700;">Chuyển sang UC02: Đăng nhập</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    initUcShell('UC01');
+
+    function showUC01Msg(ok, text) {
+      const el = document.getElementById('uc01Msg');
+      el.style.display = 'block';
+      el.style.background = ok ? 'var(--jb-green-soft)' : 'var(--jb-red-soft)';
+      el.style.color = ok ? 'var(--jb-green)' : 'var(--jb-red)';
+      el.textContent = text;
+    }
+
+    function submitUC01(e) {
+      e.preventDefault();
+      const hoTen = document.getElementById('regName').value.trim();
+      const contact = document.getElementById('regContact').value.trim();
+      const tenDangNhap = document.getElementById('regUser').value.trim();
+      const matKhau = document.getElementById('regPass').value;
+
+      if (!hoTen || !contact || !tenDangNhap || !matKhau) {
+        showUC01Msg(false, 'Lỗi (A1): Vui lòng nhập đầy đủ thông tin bắt buộc.');
+        return;
+      }
+      if (matKhau.length < 6) {
+        showUC01Msg(false, 'Lỗi (A1): Mật khẩu không hợp lệ (cần ít nhất 6 ký tự).');
+        return;
+      }
+
+      const db = getStore();
+      if (db.users.some(u => u.tenDangNhap === tenDangNhap || u.soDienThoai === contact)) {
+        showUC01Msg(false, 'Lỗi (A1): Tên đăng nhập hoặc SĐT/Email đã tồn tại trong hệ thống.');
+        return;
+      }
+
+      db.users.push({
+        id: 'KH' + String(db.users.length + 1).padStart(2, '0'),
+        tenDangNhap,
+        matKhau,
+        hoTen,
+        soDienThoai: contact,
+        vaiTro: 'KhachHang',
+        caLamViec: '-',
+        luong: 0,
+        trangThai: 'Hoạt động'
+      });
+      saveStore(db);
+      showUC01Msg(true, `Đăng ký thành công tài khoản "${tenDangNhap}". Bạn có thể đăng nhập ở UC02.`);
+    }
+  </script>
+</body>
+</html>

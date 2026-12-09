@@ -1,0 +1,52 @@
+:root {
+  /* Brand Colors - Jollibee Inspired */
+  --jb-red: #D6192C;
+  --jb-red-hover: #B81424;
+  --jb-red-dark: #8F0D1A;
+  --jb-red-soft: #FFF0F2;
+
+  --jb-yellow: #FFC72C;
+  --jb-yellow-hover: #F0B412;
+  --jb-yellow-soft: #FFF8E1;
+
+  --jb-teal: #1F9CA8;
+  --jb-cream: #FFFDF7;
+
+  /* Neutrals */
+  --jb-bg: #F5F6F8;
+  --jb-surface: #FFFFFF;
+  --jb-surface-alt: #FAFAFA;
+  --jb-text: #1A1A1A;
+  --jb-text-secondary: #5C626B;
+  --jb-text-muted: #8C939D;
+  --jb-border: #E5E7EB;
+
+  /* Semantic Status */
+  --jb-green: #16A34A;
+  --jb-green-soft: #DCFCE7;
+  --jb-orange: #EA580C;
+  --jb-orange-soft: #FFEDD5;
+  --jb-blue: #2563EB;
+  --jb-blue-soft: #DBEAFE;
+  --jb-gray-status: #6B7280;
+  --jb-gray-soft: #F3F4F6;
+
+  /* Radii & Shadows */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 9999px;
+
+  --shadow-sm: 0 2px 8px rgba(17, 24, 39, 0.06);
+  --shadow-md: 0 6px 20px rgba(17, 24, 39, 0.10);
+  --shadow-lg: 0 12px 32px rgba(214, 25, 44, 0.18);
+
+  /* Typography */
+  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Layout */
+  --container-max: 1280px;
+  --bottom-nav-h: 68px;
+  --top-nav-h: 64px;
+}

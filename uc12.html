@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UC12: Xem báo cáo doanh thu — JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="ucShell"></div>
+
+  <main class="container" style="margin-top:20px;">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="section-head" style="margin-top:0; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h1 class="section-title">UC12: Xem báo cáo doanh thu</h1>
+          <p style="font-size:13px; color:var(--jb-text-secondary);">Tổng hợp doanh thu và số hóa đơn đã hoàn tất thanh toán theo khoảng thời gian.</p>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input type="date" id="u12From" class="form-control" style="width:auto;" value="2026-12-01">
+          <span>→</span>
+          <input type="date" id="u12To" class="form-control" style="width:auto;" value="2026-12-31">
+          <button class="btn btn-primary btn-sm" onclick="renderU12()">Thống kê</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="u12Kpis"></div>
+      <div class="bar-chart" id="u12Chart"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title" style="margin-bottom:10px;">Chi tiết hóa đơn theo ngày</h2>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Mã HĐ</th><th>Ngày lập</th><th>Khách hàng</th><th>Tổng tiền đã thu</th></tr></thead>
+          <tbody id="u12Table"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    initUcShell('UC12');
+
+    function renderU12() {
+      const from = document.getElementById('u12From').value;
+      const to = document.getElementById('u12To').value;
+      if (from && to && from > to) {
+        showToast('Lỗi (A1): Ngày bắt đầu không được lớn hơn ngày kết thúc!');
+        return;
+      }
+
+      const db = getStore();
+      const paid = db.orders.filter(o => {
+        if (o.hoaDon.trangThai !== 'Đã thanh toán') return false;
+        const d = o.thoiGianTao.slice(0, 10);
+        return (!from || d >= from) && (!to || d <= to);
+      });
+
+      const total = paid.reduce((s, o) => s + o.hoaDon.tongTienDaNhan, 0);
+      document.getElementById('u12Kpis').innerHTML = `
+        <div class="kpi-card"><div class="kpi-card__label">Tổng doanh thu</div><div class="kpi-card__value">${formatVND(total)}</div></div>
+        <div class="kpi-card"><div class="kpi-card__label">Số hóa đơn đã thu</div><div class="kpi-card__value">${paid.length}</div></div>
+      `;
+
+      const byDay = {};
+      paid.forEach(o => {
+        const d = o.thoiGianTao.slice(0, 10);
+        byDay[d] = (byDay[d] || 0) + o.hoaDon.tongTienDaNhan;
+      });
+      const days = Object.keys(byDay).sort();
+      const maxVal = Math.max(1, ...Object.values(byDay));
+
+      document.getElementById('u12Chart').innerHTML = days.length
+        ? days.map(d => `
+            <div class="bar-col">
+              <span class="bar-col__val">${Math.round(byDay[d] / 1000)}k</span>
+              <div class="bar-col__fill" style="height:${Math.round((byDay[d] / maxVal) * 145)}px;"></div>
+              <span class="bar-col__lbl">${d.slice(5)}</span>
+            </div>
+          `).join('')
+        : `<div style="margin:auto; font-size:13px; color:var(--jb-text-secondary);">Không có giao dịch (Doanh thu = 0 đ).</div>`;
+
+      document.getElementById('u12Table').innerHTML = paid.length
+        ? paid.map(o => `<tr><td><strong>${o.hoaDon.maHoaDon}</strong></td><td>${o.thoiGianTao}</td><td>${o.khachHang}</td><td><strong style="color:var(--jb-red);">${formatVND(o.hoaDon.tongTienDaNhan)}</strong></td></tr>`).join('')
+        : `<tr><td colspan="4" style="text-align:center; color:var(--jb-text-secondary);">Không có hóa đơn nào trong khoảng thời gian đã chọn.</td></tr>`;
+    }
+
+    renderU12();
+  </script>
+</body>
+</html>

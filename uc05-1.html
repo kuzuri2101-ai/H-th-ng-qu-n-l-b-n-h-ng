@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UC05.1: Ghi chú / chỉnh sửa món — JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="ucShell"></div>
+
+  <main class="container" style="max-width:720px; margin-top:20px;">
+    <div class="card">
+      <div class="section-head" style="margin-top:0;">
+        <div>
+          <h1 class="section-title">UC05.1: Ghi chú / chỉnh sửa món</h1>
+          <p style="font-size:13px; color:var(--jb-text-secondary);">Thêm ghi chú chế biến, tăng/giảm số lượng hoặc xóa món khỏi danh sách tạm.</p>
+        </div>
+        <a href="uc05.html" class="btn btn-outline btn-sm">← Quay lại UC05</a>
+      </div>
+
+      <div id="uc051List"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px; padding-top:14px; border-top:1px solid var(--jb-border);">
+        <div>
+          <span style="font-size:13px; color:var(--jb-text-secondary);">Tổng tiền tạm tính:</span>
+          <div style="font-size:20px; font-weight:800; color:var(--jb-red);" id="uc051Total">0 đ</div>
+        </div>
+        <button class="btn btn-primary" id="uc051DoneBtn" onclick="location.href='uc05.html'">Lưu & Quay lại Gọi món</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    initUcShell('UC05.1');
+
+    function renderUC051() {
+      const db = getStore();
+      const listEl = document.getElementById('uc051List');
+      const total = db.cart.reduce((s, c) => s + c.donGia * c.soLuong, 0);
+      document.getElementById('uc051Total').textContent = formatVND(total);
+
+      const doneBtn = document.getElementById('uc051DoneBtn');
+      if (!db.cart.length) {
+        listEl.innerHTML = `<div style="padding:20px; text-align:center; background:var(--jb-red-soft); color:var(--jb-red); border-radius:10px; font-weight:600;">Danh sách món đang trống (Ngoại lệ A1). Vui lòng chọn lại món ở UC05.</div>`;
+        doneBtn.disabled = true;
+        doneBtn.style.opacity = '0.5';
+        return;
+      }
+
+      doneBtn.disabled = false;
+      doneBtn.style.opacity = '1';
+      listEl.innerHTML = db.cart.map((c, idx) => `
+        <div style="border:1px solid var(--jb-border); border-radius:12px; padding:12px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong>${c.tenMon} (${formatVND(c.donGia)})</strong>
+            <button class="btn btn-ghost btn-sm" style="color:var(--jb-red);" onclick="removeItem(${idx})">Xóa món</button>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center;">
+            <input type="text" class="form-control" value="${c.ghiChuMon || ''}" placeholder="Ghi chú (ít cay, không hành...)" onchange="updateNote(${idx}, this.value)">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button class="btn btn-outline btn-sm" onclick="changeQty(${idx}, -1)">-</button>
+              <strong>${c.soLuong}</strong>
+              <button class="btn btn-outline btn-sm" onclick="changeQty(${idx}, 1)">+</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function changeQty(idx, d) {
+      const db = getStore();
+      db.cart[idx].soLuong += d;
+      if (db.cart[idx].soLuong <= 0) db.cart.splice(idx, 1);
+      saveStore(db);
+      renderUC051();
+    }
+
+    function updateNote(idx, val) {
+      const db = getStore();
+      db.cart[idx].ghiChuMon = val.trim();
+      saveStore(db);
+      showToast('Đã cập nhật ghi chú món.');
+    }
+
+    function removeItem(idx) {
+      const db = getStore();
+      db.cart.splice(idx, 1);
+      saveStore(db);
+      renderUC051();
+    }
+
+    renderUC051();
+  </script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UC05: Gọi món — JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="ucShell"></div>
+
+  <main class="container" style="margin-top:20px;">
+    <div class="split-grid">
+      <div class="card">
+        <div class="section-head" style="margin-top:0;">
+          <h1 class="section-title">UC05: Chọn món từ thực đơn (<<include>> UC04)</h1>
+          <a href="uc04.html" class="section-link">Xem menu đầy đủ</a>
+        </div>
+        <div class="product-grid" id="uc05MenuGrid"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title" style="margin-bottom:10px;">Đơn gọi món của bạn</h2>
+        <div class="form-group">
+          <label class="form-label">Hình thức dùng món</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button class="btn btn-sm" id="btnModeDine" onclick="setMode('Tại quán')">Tại quán</button>
+            <button class="btn btn-sm" id="btnModeTake" onclick="setMode('Mang về')">Mang về</button>
+          </div>
+        </div>
+
+        <div id="uc05CartList" style="margin-bottom:12px;"></div>
+
+        <div style="display:flex; justify-content:space-between; font-size:16px; font-weight:800; margin-bottom:12px;">
+          <span>Tổng tạm tính:</span>
+          <span style="color:var(--jb-red);" id="uc05Total">0 đ</span>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <a href="uc05-1.html" class="btn btn-outline" style="width:100%;">Ghi chú / Chỉnh sửa món (UC05.1)</a>
+          <button class="btn btn-primary" id="uc05SubmitBtn" style="width:100%;" onclick="submitUC05Order()">Xác nhận gửi đơn gọi món</button>
+          <button class="btn btn-ghost" style="width:100%;" onclick="cancelUC05Order()">Hủy thao tác gọi món (A2)</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    initUcShell('UC05');
+
+    function setMode(mode) {
+      const db = getStore();
+      db.orderContext.hinhThuc = mode;
+      saveStore(db);
+      renderUC05();
+    }
+
+    function addDish(maMon) {
+      const db = getStore();
+      const item = db.menu.find(m => m.maMon === maMon);
+      if (!item || item.trangThaiMon === 'Hết món') {
+        showToast('Món đã hết, vui lòng chọn món khác.');
+        return;
+      }
+      const ex = db.cart.find(c => c.maMon === maMon && !c.ghiChuMon);
+      if (ex) ex.soLuong += 1;
+      else db.cart.push({ maMon: item.maMon, tenMon: item.tenMon, donGia: item.donGia, soLuong: 1, ghiChuMon: '', img: item.img });
+      saveStore(db);
+      renderUC05();
+      showToast('Đã chọn +1 ' + item.tenMon);
+    }
+
+    function renderUC05() {
+      const db = getStore();
+      const isDine = db.orderContext.hinhThuc === 'Tại quán';
+      document.getElementById('btnModeDine').className = 'btn btn-sm ' + (isDine ? 'btn-primary' : 'btn-outline');
+      document.getElementById('btnModeTake').className = 'btn btn-sm ' + (!isDine ? 'btn-primary' : 'btn-outline');
+
+      document.getElementById('uc05MenuGrid').innerHTML = db.menu.map(m => {
+        const out = m.trangThaiMon === 'Hết món';
+        return `
+          <div class="product-card ${out ? 'out-of-stock' : ''}">
+            <div class="product-card__media">
+              <img src="${m.img}" alt="${m.tenMon}">
+              ${out ? `<span class="badge badge-gray" style="position:absolute;top:8px;left:8px;">Hết món</span>`
+                    : `<button class="product-card__add-fab" onclick="addDish('${m.maMon}')">+</button>`}
+            </div>
+            <div class="product-card__body">
+              <div class="product-card__name">${m.tenMon}</div>
+              <div class="product-card__price">${formatVND(m.donGia)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const listEl = document.getElementById('uc05CartList');
+      if (!db.cart.length) {
+        listEl.innerHTML = `<p style="font-size:13px; color:var(--jb-text-secondary);">Chưa chọn món nào.</p>`;
+      } else {
+        listEl.innerHTML = db.cart.map(c => `
+          <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--jb-border); font-size:13px;">
+            <div>
+              <strong>${c.soLuong}x ${c.tenMon}</strong>
+              ${c.ghiChuMon ? `<div style="font-size:11px; color:var(--jb-red);">Ghi chú: ${c.ghiChuMon}</div>` : ''}
+            </div>
+            <strong>${formatVND(c.donGia * c.soLuong)}</strong>
+          </div>
+        `).join('');
+      }
+
+      const total = db.cart.reduce((s, c) => s + c.donGia * c.soLuong, 0);
+      document.getElementById('uc05Total').textContent = formatVND(total);
+      document.getElementById('uc05SubmitBtn').disabled = db.cart.length === 0;
+      document.getElementById('uc05SubmitBtn').style.opacity = db.cart.length ? '1' : '0.5';
+    }
+
+    function submitUC05Order() {
+      const db = getStore();
+      if (!db.cart.length) return;
+      const total = db.cart.reduce((s, c) => s + c.donGia * c.soLuong, 0);
+      const id = 'ORD-' + (1026 + db.orders.length);
+      db.orders.unshift({
+        maDon: id,
+        thoiGianTao: nowString(),
+        khachHang: db.currentUser ? db.currentUser.hoTen : 'Khách hàng',
+        hinhThuc: db.orderContext.hinhThuc,
+        maBan: '',
+        soChuong: '',
+        trangThai: 'Chờ xác nhận',
+        items: db.cart.map(c => ({ ...c })),
+        hoaDon: { maHoaDon: 'HD-' + (1026 + db.orders.length), tongTienCanThu: total, tongTienDaNhan: 0, trangThai: 'Chờ thanh toán', thanhToanLogs: [] }
+      });
+      db.cart = [];
+      saveStore(db);
+      renderUC05();
+      showToast(`Đã gửi đơn ${id} vào hệ thống chờ nhân viên xử lý!`);
+    }
+
+    function cancelUC05Order() {
+      const db = getStore();
+      db.cart = [];
+      saveStore(db);
+      renderUC05();
+      showToast('Đã hủy thao tác gọi món (Ngoại lệ A2).');
+    }
+
+    renderUC05();
+  </script>
+</body>
+</html>

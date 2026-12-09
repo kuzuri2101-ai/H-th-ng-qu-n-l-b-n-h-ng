@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UC06.1: Gán bàn / số chuông — JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="ucShell"></div>
+
+  <main class="container" style="max-width:760px; margin-top:20px;">
+    <div class="card">
+      <div class="section-head" style="margin-top:0;">
+        <div>
+          <h1 class="section-title">UC06.1: Gán bàn / số chuông</h1>
+          <p style="font-size:13px; color:var(--jb-text-secondary);">Gắn mã bàn ăn trống hoặc mã số chuông báo rung vào đơn hàng.</p>
+        </div>
+        <a href="uc06.html" class="btn btn-outline btn-sm">← Quay lại UC06</a>
+      </div>
+
+      <form onsubmit="submitUC061(event)">
+        <div class="form-group">
+          <label class="form-label">Chọn đơn gọi món</label>
+          <select id="o61Order" class="form-control" onchange="syncDefaults()"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Chọn Bàn ăn (nếu ăn tại quán)</label>
+          <select id="o61Table" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Chọn Mã số chuông sẵn sàng (nếu chờ/mang về)</label>
+          <select id="o61Bell" class="form-control"></select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Gắn bàn / chuông & Cập nhật trạng thái đang sử dụng</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    initUcShell('UC06.1');
+    const urlOrder = new URLSearchParams(location.search).get('order');
+
+    function loadOptions() {
+      const db = getStore();
+      const activeOrders = db.orders.filter(o => o.trangThai !== 'Hoàn tất');
+      const orderSel = document.getElementById('o61Order');
+      orderSel.innerHTML = activeOrders.map(o => `<option value="${o.maDon}" ${o.maDon === urlOrder ? 'selected' : ''}>${o.maDon} (${o.khachHang} - ${o.hinhThuc})</option>`).join('');
+
+      document.getElementById('o61Table').innerHTML =
+        `<option value="">-- Không gán bàn --</option>` +
+        db.tables.map(t => `<option value="${t.maBan}">${t.maBan} (${t.khuVuc} - ${t.trangThaiBan})</option>`).join('');
+
+      document.getElementById('o61Bell').innerHTML =
+        `<option value="">-- Không gán chuông --</option>` +
+        db.bells.map(b => `<option value="${b.soChuong}">Chuông ${b.soChuong} (${b.dangDung ? 'Đang sử dụng' : 'Sẵn sàng'})</option>`).join('');
+
+      syncDefaults();
+    }
+
+    function syncDefaults() {
+      const db = getStore();
+      const o = db.orders.find(x => x.maDon === document.getElementById('o61Order').value);
+      if (!o) return;
+      document.getElementById('o61Table').value = o.maBan || '';
+      document.getElementById('o61Bell').value = o.soChuong || '';
+    }
+
+    function submitUC061(e) {
+      e.preventDefault();
+      const db = getStore();
+      const o = db.orders.find(x => x.maDon === document.getElementById('o61Order').value);
+      if (!o) return;
+
+      const newTable = document.getElementById('o61Table').value;
+      const newBell = document.getElementById('o61Bell').value;
+
+      if (newTable && newTable !== o.maBan) {
+        const tbl = db.tables.find(t => t.maBan === newTable);
+        if (tbl && tbl.trangThaiBan !== 'Trống') {
+          showToast(`Cảnh báo (A1): Bàn ${newTable} đang ở trạng thái "${tbl.trangThaiBan}". Vui lòng chọn bàn trống khác hoặc gán số chuông!`);
+          return;
+        }
+      }
+
+      if (o.maBan && o.maBan !== newTable) {
+        const oldT = db.tables.find(t => t.maBan === o.maBan);
+        if (oldT) oldT.trangThaiBan = 'Trống';
+      }
+      if (newTable) {
+        const t = db.tables.find(x => x.maBan === newTable);
+        if (t) t.trangThaiBan = 'Đang phục vụ';
+      }
+      o.maBan = newTable;
+
+      if (o.soChuong && o.soChuong !== newBell) {
+        const oldB = db.bells.find(b => b.soChuong === o.soChuong);
+        if (oldB) oldB.dangDung = false;
+      }
+      if (newBell) {
+        const b = db.bells.find(x => x.soChuong === newBell);
+        if (b) b.dangDung = true;
+      }
+      o.soChuong = newBell;
+
+      saveStore(db);
+      loadOptions();
+      showToast(`Đã gắn bàn (${newTable || 'Không'}) / chuông (${newBell || 'Không'}) cho đơn ${o.maDon}!`);
+    }
+
+    loadOptions();
+  </script>
+</body>
+</html>

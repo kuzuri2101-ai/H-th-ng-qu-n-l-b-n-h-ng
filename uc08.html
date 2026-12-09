@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UC08: Cập nhật thanh toán — JollyPOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="ucShell"></div>
+
+  <main class="container" style="max-width:720px; margin-top:20px;">
+    <div class="card">
+      <div class="section-head" style="margin-top:0;">
+        <div>
+          <h1 class="section-title">UC08: Cập nhật thanh toán</h1>
+          <p style="font-size:13px; color:var(--jb-text-secondary);">Thu ngân đối chiếu hóa đơn và xác nhận số tiền đã nhận vào hệ thống.</p>
+        </div>
+        <a href="uc08-1.html" class="btn btn-outline btn-sm"><<include>> Kiểm tra hóa đơn (UC08.1)</a>
+      </div>
+
+      <form onsubmit="submitUC08(event)">
+        <div class="form-group">
+          <label class="form-label">Chọn hóa đơn cần thanh toán</label>
+          <select id="u8Order" class="form-control" onchange="syncUC08Info()"></select>
+        </div>
+
+        <div id="u8Summary" style="background:var(--jb-bg); padding:12px; border-radius:10px; margin-bottom:14px; font-size:13px;"></div>
+
+        <div class="form-group">
+          <label class="form-label">Hình thức thu tiền</label>
+          <select id="u8Method" class="form-control">
+            <option value="Tiền mặt">Tiền mặt</option>
+            <option value="Chuyển khoản QR">Chuyển khoản QR</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Số tiền thực nhận (VNĐ)</label>
+          <input type="number" id="u8Amount" class="form-control" min="0" step="1000" required>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">Xác nhận đã thanh toán</button>
+          <a href="uc08-2.html" class="btn btn-yellow">Thanh toán bổ sung (UC08.2)</a>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script>
+    initUcShell('UC08');
+
+    function loadUC08() {
+      const db = getStore();
+      const sel = document.getElementById('u8Order');
+      sel.innerHTML = db.orders.map(o => `<option value="${o.maDon}">${o.hoaDon.maHoaDon} (${o.maDon}) — ${o.hoaDon.trangThai}</option>`).join('');
+      syncUC08Info();
+    }
+
+    function syncUC08Info() {
+      const db = getStore();
+      const o = db.orders.find(x => x.maDon === document.getElementById('u8Order').value);
+      if (!o) return;
+      const rem = Math.max(0, o.hoaDon.tongTienCanThu - o.hoaDon.tongTienDaNhan);
+      document.getElementById('u8Amount').value = rem;
+      document.getElementById('u8Summary').innerHTML = `
+        <div>Tổng tiền cần thu: <strong>${formatVND(o.hoaDon.tongTienCanThu)}</strong></div>
+        <div>Đã nhận trước đó: <strong style="color:var(--jb-green);">${formatVND(o.hoaDon.tongTienDaNhan)}</strong></div>
+        <div>Còn lại: <strong style="color:var(--jb-red);">${formatVND(rem)}</strong></div>
+      `;
+    }
+
+    function submitUC08(e) {
+      e.preventDefault();
+      const db = getStore();
+      const o = db.orders.find(x => x.maDon === document.getElementById('u8Order').value);
+      const amt = Number(document.getElementById('u8Amount').value);
+      const method = document.getElementById('u8Method').value;
+      const rem = Math.max(0, o.hoaDon.tongTienCanThu - o.hoaDon.tongTienDaNhan);
+
+      if (amt <= 0 || amt < rem) {
+        showToast(`Cảnh báo (A2): Số tiền nhập (${formatVND(amt)}) chưa đủ so với số tiền cần thu (${formatVND(rem)})!`);
+        return;
+      }
+
+      o.hoaDon.tongTienDaNhan += amt;
+      o.hoaDon.trangThai = 'Đã thanh toán';
+      o.trangThai = 'Hoàn tất';
+      o.hoaDon.thanhToanLogs.push({ thoiGian: nowString(), soTien: amt, phuongThuc: method, loai: 'Thanh toán chính' });
+      if (o.maBan) {
+        const t = db.tables.find(x => x.maBan === o.maBan);
+        if (t) t.trangThaiBan = 'Trống';
+      }
+      saveStore(db);
+      loadUC08();
+      showToast(`Đã cập nhật thanh toán hoàn tất cho ${o.hoaDon.maHoaDon}!`);
+    }
+
+    loadUC08();
+  </script>
+</body>
+</html>
