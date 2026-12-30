@@ -1,0 +1,8 @@
+.git
+.vercel
+.aws/
+.agents/
+.codex/
+node_modules/
+*.docx
+README.md

@@ -2,6 +2,10 @@
   let queueFilter = 'active';
   let counterCart = [];
 
+  function resolveImage(src) {
+    return src?.startsWith('assets/') ? global.JollyConfig.resolveUrl(src) : src;
+  }
+
   function renderKPIs() {
     const db = JollyStore.getStore();
     const waiting = db.orders.filter(o => o.trangThai === 'Chờ xác nhận').length;
@@ -12,7 +16,7 @@
 
     document.getElementById('staffKpiGrid').innerHTML = `
       <div class="kpi-card">
-        <div class="kpi-card__label">Chờ xác nhận (UC07)</div>
+        <div class="kpi-card__label">Chờ xác nhận</div>
         <div class="kpi-card__value num text-warning">${waiting}</div>
         <div class="kpi-card__meta">Đơn mới cần kiểm tra món &amp; bàn</div>
       </div>
@@ -34,12 +38,110 @@
     `;
   }
 
+  function playTimeoutBeep() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.35);
+    } catch {
+      // Ignore audio autoplay blocks
+    }
+  }
+
+  function checkOverdueOrders() {
+    const db = JollyStore.getStore();
+    const pending = db.orders.filter(o => o.trangThai === 'Chờ xác nhận');
+    const overdueList = [];
+    let newlyOverdue = false;
+
+    pending.forEach(o => {
+      const info = OrderService.getOrderTimeoutInfo(o);
+      if (info.isOverdue) {
+        overdueList.push({ order: o, info });
+        if (!o.timeoutNotified) {
+          OrderService.markTimeoutNotified(o.maDon);
+          JollyUtils.showToast(
+            `Đơn ${o.maDon} (${o.khachHang}) đã quá 5 phút chờ xác nhận! Vui lòng xác nhận hoặc hủy đơn.`,
+            'danger'
+          );
+          newlyOverdue = true;
+        }
+      }
+    });
+
+    if (newlyOverdue) {
+      playTimeoutBeep();
+    }
+
+    const banner = document.getElementById('overdueOrdersBanner');
+    if (banner) {
+      if (overdueList.length > 0) {
+        const codes = overdueList.map(x => `${JollyUtils.escapeHTML(x.order.maDon)} (${JollyUtils.escapeHTML(x.order.khachHang)})`).join(', ');
+        banner.classList.remove('hidden');
+        banner.innerHTML = `
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <strong>⚠️ Cảnh báo quá hạn 5 phút (${overdueList.length} đơn):</strong>
+              ${codes} chưa được xác nhận. Hãy kiểm tra xác nhận hoặc bấm <strong>Hủy đơn</strong>.
+            </div>
+          </div>
+        `;
+      } else {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+      }
+    }
+
+    return { pendingCount: pending.length, overdueCount: overdueList.length, newlyOverdue };
+  }
+
+  function updateCountdownsOnly() {
+    const db = JollyStore.getStore();
+    let needsFullRender = false;
+
+    db.orders.forEach(o => {
+      if (o.trangThai !== 'Chờ xác nhận') return;
+      const info = OrderService.getOrderTimeoutInfo(o);
+      const badgeEl = document.querySelector(`[data-countdown-for="${o.maDon}"]`);
+      if (!badgeEl) return;
+
+      const wasOverdue = badgeEl.dataset.overdue === 'true';
+      if (info.isOverdue !== wasOverdue) {
+        needsFullRender = true;
+        return;
+      }
+
+      if (info.isOverdue) {
+        badgeEl.textContent = `⚠️ Quá hạn +${info.formatted}`;
+      } else {
+        badgeEl.textContent = `⏱ Còn ${info.formatted}`;
+        badgeEl.className = `badge ${info.remainingMs <= 60000 ? 'badge-warning' : 'badge-info'}`;
+      }
+    });
+
+    const check = checkOverdueOrders();
+    if (needsFullRender || check.newlyOverdue) {
+      renderQueue();
+    }
+  }
+
   function renderQueue() {
     const db = JollyStore.getStore();
     const { escapeHTML, formatVND } = JollyUtils;
 
     const list = db.orders.filter(o => {
-      if (o.trangThai === 'Hoàn tất') return false;
+      if (queueFilter === 'Đã hủy') return o.trangThai === 'Đã hủy';
+      if (o.trangThai === 'Hoàn tất' || o.trangThai === 'Đã hủy') return false;
       return queueFilter === 'active' || o.trangThai === queueFilter;
     });
 
@@ -48,24 +150,35 @@
       container.innerHTML = `
         <div class="card empty-state" style="grid-column:1/-1;">
           <div class="empty-state__title">Không có đơn hàng nào ở trạng thái này</div>
-          <p class="text-secondary" style="font-size:13px;">Bạn có thể tạo đơn mới tại quầy (UC06) hoặc đợi khách gửi đơn từ giao diện Khách hàng.</p>
+          <p class="text-secondary" style="font-size:13px;">Bạn có thể tạo đơn mới tại quầy hoặc đợi khách gửi đơn từ giao diện Khách hàng.</p>
         </div>
       `;
       return;
     }
 
     container.innerHTML = list.map(o => {
-      const badgeCls = o.trangThai === 'Đã xong'
-        ? 'badge-success'
-        : o.trangThai === 'Đang chế biến' ? 'badge-info' : 'badge-warning';
+      const isCancelled = o.trangThai === 'Đã hủy';
+      const badgeCls = isCancelled
+        ? 'badge-danger'
+        : o.trangThai === 'Đã xong'
+          ? 'badge-success'
+          : o.trangThai === 'Đang chế biến' ? 'badge-info' : 'badge-warning';
+      const timeoutInfo = OrderService.getOrderTimeoutInfo(o);
+      const isOverdue = timeoutInfo.hasTimeout && timeoutInfo.isOverdue;
+      const countdownBadge = timeoutInfo.hasTimeout
+        ? `<span class="badge ${isOverdue ? 'badge-danger' : timeoutInfo.remainingMs <= 60000 ? 'badge-warning' : 'badge-info'}" data-countdown-for="${escapeHTML(o.maDon)}" data-overdue="${isOverdue}">
+            ${isOverdue ? `⚠️ Quá hạn +${timeoutInfo.formatted}` : `⏱ Còn ${timeoutInfo.formatted}`}
+          </span>`
+        : '';
 
       return `
-        <article class="order-ticket">
+        <article class="order-ticket" style="${isOverdue ? 'border-color:var(--status-danger); box-shadow:0 0 0 2px rgba(220,38,38,0.12);' : ''}">
           <div class="flex items-start justify-between gap-2">
             <div>
               <div class="flex items-center gap-2 flex-wrap">
                 <strong style="font-size:16px;">${escapeHTML(o.maDon)}</strong>
                 <span class="badge ${badgeCls}">${escapeHTML(o.trangThai)}</span>
+                ${countdownBadge}
                 ${o.trangThai === 'Đã xong' && o.soChuong
                   ? `<span class="badge badge-accent"><span class="bell-ringing">🔔</span> Chuông ${escapeHTML(o.soChuong)}</span>`
                   : ''}
@@ -78,17 +191,28 @@
           </div>
 
           <div class="flex items-center gap-2 flex-wrap" style="font-size:12px;">
+          ${isOverdue ? `
+            <div class="alert alert-danger" style="padding:10px 12px; font-size:12.5px; width:100%;">
+              <strong>Quá hạn xác nhận 5 phút!</strong> Đơn chưa được xác nhận — vui lòng gọi xác nhận với khách hoặc bấm hủy đơn.
+            </div>
+          ` : ''}
             <span class="badge badge-neutral">${escapeHTML(o.hinhThuc)}</span>
             <span class="badge ${o.maBan ? 'badge-info' : 'badge-neutral'}">Bàn: ${escapeHTML(o.maBan || 'Chưa gán')}</span>
             <span class="badge ${o.soChuong ? 'badge-accent' : 'badge-neutral'}">Chuông: ${escapeHTML(o.soChuong || 'Không')}</span>
-            <button type="button" class="btn btn-outline btn-sm" style="margin-left:auto;" onclick="StaffOrdersPage.openAssignModal('${o.maDon}')">
+            <button type="button" class="btn btn-outline btn-sm" style="margin-left:auto;" ${isCancelled ? 'disabled' : ''} onclick="StaffOrdersPage.openAssignModal('${o.maDon}')">
               Gán bàn / chuông
             </button>
           </div>
 
+          ${isCancelled ? `
+            <div class="alert alert-danger" style="padding:10px 12px; font-size:12.5px;">
+              <strong>Đơn đã hủy${o.thoiGianHuy ? ` (${escapeHTML(o.thoiGianHuy)})` : ''}:</strong> ${escapeHTML(o.lyDoHuy || 'Nhân viên hủy đơn')}
+            </div>
+          ` : ''}
+
           ${o.saiLechNote ? `
             <div class="alert alert-danger" style="padding:10px 12px; font-size:12.5px;">
-              <strong>Thu ngân báo sai lệch (UC08.1):</strong> ${escapeHTML(o.saiLechNote)}
+              <strong>Thu ngân báo sai lệch:</strong> ${escapeHTML(o.saiLechNote)}
             </div>
           ` : ''}
 
@@ -107,16 +231,17 @@
                       ${item.ghiChuMon ? `<span class="text-warning" style="font-size:11.5px;">Ghi chú: ${escapeHTML(item.ghiChuMon)}</span>` : ''}
                     </div>
                   </div>
-                  <button type="button" class="btn btn-danger-ghost btn-sm" onclick="StaffOrdersPage.removeDish('${o.maDon}', ${idx})">Loại bỏ</button>
+                  ${isCancelled ? '' : `<button type="button" class="btn btn-danger-ghost btn-sm" onclick="StaffOrdersPage.removeDish('${o.maDon}', ${idx})">Loại bỏ</button>`}
                 </div>
               `;
             }).join('')}
           </div>
 
+          ${isCancelled ? '' : `
           <div class="flex gap-2 flex-wrap">
             ${o.trangThai === 'Chờ xác nhận' ? `
               <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="StaffOrdersPage.setStatus('${o.maDon}', 'Đang chế biến')">
-                Xác nhận món hợp lệ (UC07)
+                Xác nhận món hợp lệ
               </button>
             ` : ''}
             ${o.trangThai !== 'Đã xong' ? `
@@ -128,8 +253,18 @@
                 Chuyển Thu ngân thanh toán →
               </a>
             `}
-            <button type="button" class="btn btn-danger-ghost btn-sm" onclick="StaffOrdersPage.cancelOrder('${o.maDon}')">Hủy đơn (A1)</button>
+            ${isOverdue ? `
+              <button type="button" class="btn btn-sm" style="background:var(--status-danger); color:#fff; border-color:var(--status-danger);" onclick="StaffOrdersPage.cancelOrder('${o.maDon}')">
+                Hủy đơn (Quá hạn 5p)
+              </button>
+            ` : `
+              ${o.trangThai === 'Chờ xác nhận' ? `
+                <button type="button" class="btn btn-outline btn-sm" onclick="StaffOrdersPage.fastForward('${o.maDon}')" title="Tua nhanh +5 phút để test cảnh báo">⏩ +5p</button>
+              ` : ''}
+              <button type="button" class="btn btn-danger-ghost btn-sm" onclick="StaffOrdersPage.cancelOrder('${o.maDon}')">Hủy đơn (A1)</button>
+            `}
           </div>
+          `}
         </article>
       `;
     }).join('');
@@ -152,7 +287,7 @@
       return `
         <div class="dish-card ${out ? 'dish-card--soldout' : ''}">
           <div class="dish-card__media" style="aspect-ratio:16/10;">
-            <img src="${m.img}" alt="${escapeHTML(m.tenMon)}">
+            <img src="${resolveImage(m.img)}" alt="${escapeHTML(m.tenMon)}">
             <div class="dish-card__badges">
               <span class="badge ${out ? 'badge-neutral' : 'badge-success'}">${escapeHTML(m.trangThaiMon)}</span>
             </div>
@@ -225,7 +360,7 @@
 
   function openAssignModal(maDon = '') {
     const db = JollyStore.getStore();
-    const activeOrders = db.orders.filter(o => o.trangThai !== 'Hoàn tất');
+    const activeOrders = db.orders.filter(o => o.trangThai !== 'Hoàn tất' && o.trangThai !== 'Đã hủy');
     if (!activeOrders.length) {
       JollyUtils.showToast('Hiện không có đơn nào đang xử lý để gán bàn/chuông.', 'warning');
       return;
@@ -301,17 +436,32 @@
     refreshAll();
   }
 
+  function fastForward(maDon = null) {
+    const res = OrderService.fastForwardOrderTimeout(maDon);
+    if (!res.ok) {
+      JollyUtils.showToast(res.message, 'warning');
+      return;
+    }
+    JollyUtils.showToast(res.message, 'info');
+    refreshAll();
+  }
+
   function refreshAll() {
     JollyShell.renderWorkspaceShell({
       activeKey: 'staff-orders',
       pageTitle: 'Điều phối & Phục vụ món/bàn',
-      pageSubtitle: 'Phân hệ Nhân viên phục vụ • UC06, UC06.1 & UC07'
+      pageSubtitle: 'Phân hệ Nhân viên phục vụ'
     });
     renderKPIs();
     renderQueue();
+    checkOverdueOrders();
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    setInterval(updateCountdownsOnly, 1000);
+    window.addEventListener('storage', e => {
+      if (e.key === JollyStore.STORAGE_KEY) refreshAll();
+    });
     refreshAll();
 
     document.querySelectorAll('#queueStatusChips .chip').forEach(btn => {
@@ -319,6 +469,7 @@
         queueFilter = btn.dataset.status;
         document.querySelectorAll('#queueStatusChips .chip').forEach(b => b.classList.toggle('active', b === btn));
         renderQueue();
+    checkOverdueOrders();
       });
     });
 
@@ -377,6 +528,7 @@
     stepCounterDish,
     removeDish,
     setStatus,
-    cancelOrder
+    cancelOrder,
+    fastForward
   };
 })(window);

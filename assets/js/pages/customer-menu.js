@@ -3,6 +3,10 @@
   let modalQty = 1;
   const QUICK_NOTES = ['Ít cay', 'Không cay', 'Không hành', 'Thêm tương chua ngọt', 'Ít đá', 'Tách riêng sốt'];
 
+  function resolveImage(src) {
+    return src?.startsWith('assets/') ? global.JollyConfig.resolveUrl(src) : src;
+  }
+
   function renderTopContext() {
     const db = JollyStore.getStore();
     const isDineIn = db.orderContext.hinhThuc !== 'Mang về';
@@ -25,7 +29,7 @@
     const closedAlert = document.getElementById('storeClosedAlert');
     if (!db.restaurant.isOpen) {
       closedAlert.classList.remove('hidden');
-      closedAlert.innerHTML = '<strong>Nhà hàng hiện đang CHƯA MỞ CỬA:</strong> Bạn vẫn có thể xem trước thực đơn (UC04), chức năng gửi đơn sẽ mở lại khi Quản lý bật trạng thái mở cửa.';
+      closedAlert.innerHTML = '<strong>Nhà hàng hiện đang CHƯA MỞ CỬA:</strong> Bạn vẫn có thể xem trước thực đơn, chức năng gửi đơn sẽ mở lại khi Quản lý bật trạng thái mở cửa.';
     } else {
       closedAlert.classList.add('hidden');
     }
@@ -82,7 +86,7 @@
       return `
         <article class="dish-card ${soldOut ? 'dish-card--soldout' : ''}">
           <div class="dish-card__media">
-            <img src="${m.img}" alt="${escapeHTML(m.tenMon)}">
+            <img src="${resolveImage(m.img)}" alt="${escapeHTML(m.tenMon)}">
             <div class="dish-card__badges">
               ${soldOut
                 ? '<span class="badge badge-neutral">Hết món</span>'
@@ -138,7 +142,7 @@
       container.innerHTML = `
         <div class="empty-state" style="padding:26px 12px;">
           <div class="empty-state__title" style="font-size:14px;">Danh sách món đang trống</div>
-          <p class="text-muted" style="font-size:12.5px;">Chọn ít nhất 1 món từ thực đơn bên trái để bắt đầu gọi món (UC05.1 - Ngoại lệ A1).</p>
+          <p class="text-muted" style="font-size:12.5px;">Chọn ít nhất 1 món từ thực đơn bên trái để bắt đầu gọi món - Ngoại lệ A1).</p>
         </div>
       `;
       submitBtn.disabled = true;
@@ -151,7 +155,7 @@
 
     container.innerHTML = db.cart.map((item, idx) => `
       <div class="cart-item">
-        <div class="cart-item__thumb"><img src="${item.img}" alt="${escapeHTML(item.tenMon)}"></div>
+        <div class="cart-item__thumb"><img src="${resolveImage(item.img)}" alt="${escapeHTML(item.tenMon)}"></div>
         <div style="flex:1; min-width:0;">
           <div class="flex items-start justify-between gap-2">
             <div class="fw-700" style="font-size:13.5px; line-height:1.3;">${escapeHTML(item.tenMon)}</div>
@@ -179,7 +183,7 @@
   function renderMyOrders() {
     const db = JollyStore.getStore();
     const { escapeHTML, formatVND } = JollyUtils;
-    const activeOrders = db.orders.filter(o => o.trangThai !== 'Hoàn tất');
+    const activeOrders = db.orders.filter(o => o.trangThai !== 'Hoàn tất' && o.trangThai !== 'Đã hủy');
     document.getElementById('activeOrdersBadge').textContent = `${activeOrders.length} đơn đang xử lý`;
 
     const listEl = document.getElementById('customerOrdersList');
@@ -190,13 +194,22 @@
 
     listEl.innerHTML = activeOrders.slice(0, 5).map(o => {
       const badgeCls = o.trangThai === 'Đã xong' ? 'badge-success' : o.trangThai === 'Đang chế biến' ? 'badge-info' : 'badge-warning';
+      const timeoutInfo = OrderService.getOrderTimeoutInfo(o);
+      const timeoutText = timeoutInfo.hasTimeout
+        ? timeoutInfo.isOverdue
+          ? `<span class="badge badge-danger" data-customer-countdown="${escapeHTML(o.maDon)}">⚠️ Đã quá 5p chờ xác nhận</span>`
+          : `<span class="badge badge-info" data-customer-countdown="${escapeHTML(o.maDon)}">⏱ Chờ xác nhận: ${timeoutInfo.formatted}</span>`
+        : '';
       return `
         <div style="border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:13px 15px; background:var(--bg-canvas);">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <div class="fw-800" style="font-size:14px;">
               ${escapeHTML(o.maDon)} • ${escapeHTML(o.khachHang)}
             </div>
-            <span class="badge ${badgeCls}">${escapeHTML(o.trangThai)}</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              ${timeoutText}
+              <span class="badge ${badgeCls}">${escapeHTML(o.trangThai)}</span>
+            </div>
           </div>
           <div class="text-secondary mt-1" style="font-size:12.5px;">
             ${escapeHTML(o.hinhThuc)} • Bàn: <strong>${o.maBan || 'Chưa gán'}</strong> • Chuông: <strong>${o.soChuong || 'Chưa cấp'}</strong>
@@ -260,7 +273,7 @@
     document.getElementById('noteModalInput').value = item.ghiChuMon || '';
     document.getElementById('noteModalQty').textContent = String(modalQty);
     document.getElementById('noteModalDeleteBtn').classList.remove('hidden');
-    document.getElementById('noteModalSaveBtn').textContent = 'Cập nhật món (UC05.1)';
+    document.getElementById('noteModalSaveBtn').textContent = 'Cập nhật món';
     renderQuickNoteChips(item.ghiChuMon || '');
     document.getElementById('dishNoteModal').classList.add('open');
   }
@@ -291,7 +304,7 @@
   }
 
   function notifySoldOut(tenMon) {
-    JollyUtils.showToast(`"${tenMon}" đã hết món, vui lòng chọn món khác (Ngoại lệ UC04).`, 'warning');
+    JollyUtils.showToast(`"${tenMon}" đã hết món, vui lòng chọn món khác (Ngoại lệ.`, 'warning');
   }
 
   function setDiningMode(mode) {
@@ -316,7 +329,7 @@
   function cancelOrder() {
     OrderService.clearCart();
     refreshAll();
-    JollyUtils.showToast('Đã hủy thao tác gọi món và làm trống giỏ (UC05 - Ngoại lệ A2).', 'warning');
+    JollyUtils.showToast('Đã hủy thao tác gọi món và làm trống giỏ.', 'warning');
   }
 
   function submitOrder() {
@@ -338,10 +351,7 @@
   }
 
   function quickCustomerLogin() {
-    AuthService.quickSwitchRole('KhachHang');
-    closeAuthPrompt();
-    JollyShell.renderPublicHeader('menu');
-    JollyUtils.showToast('Đã đăng nhập tài khoản Khách hàng (Phạm Đức Thái). Bạn có thể gửi đơn ngay!', 'success');
+    window.location.href = JollyConfig.resolveUrl('pages/auth/login.html?role=KhachHang');
   }
 
   function refreshAll() {
@@ -353,8 +363,29 @@
     renderMyOrders();
   }
 
+  function updateCustomerCountdowns() {
+    const db = JollyStore.getStore();
+    db.orders.forEach(o => {
+      if (o.trangThai !== 'Chờ xác nhận') return;
+      const el = document.querySelector(`[data-customer-countdown="${o.maDon}"]`);
+      if (!el) return;
+      const info = OrderService.getOrderTimeoutInfo(o);
+      if (info.isOverdue) {
+        el.className = 'badge badge-danger';
+        el.textContent = '⚠️ Đã quá 5p chờ xác nhận';
+      } else {
+        el.className = 'badge badge-info';
+        el.textContent = `⏱ Chờ xác nhận: ${info.formatted}`;
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     refreshAll();
+    setInterval(updateCustomerCountdowns, 1000);
+    window.addEventListener('storage', e => {
+      if (e.key === JollyStore.STORAGE_KEY) refreshAll();
+    });
 
     document.getElementById('menuSearchInput')?.addEventListener('input', renderMenuGrid);
 
@@ -369,7 +400,7 @@
       } else {
         const idx = Number(document.getElementById('noteModalCartIdx').value);
         OrderService.updateCartItem(idx, { soLuong: modalQty, ghiChuMon: note });
-        JollyUtils.showToast('Đã lưu ghi chú & số lượng món (UC05.1).', 'success');
+        JollyUtils.showToast('Đã lưu ghi chú & số lượng món.', 'success');
       }
       closeNoteModal();
       refreshAll();

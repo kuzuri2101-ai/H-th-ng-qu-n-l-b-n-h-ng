@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Đăng nhập &amp; Khôi phục tài khoản — JollyPOS</title>
+  <title>Đăng nhập &amp; Khôi phục tài khoản — Jollibee</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -19,17 +19,17 @@
       <div>
         <a href="../../index.html" class="brand-mark" style="color:#fff;">
           <div class="brand-mark__badge" style="background:#fff;">
-            <img id="authBrandImg" width="34" height="34" alt="JollyPOS">
+            <img id="authBrandImg" width="34" height="34" alt="Jollibee">
           </div>
           <div>
-            <span>JollyPOS</span>
+            <span>Jollibee</span>
             <span class="brand-mark__sub" style="color:rgba(255,255,255,0.78);">Nhóm 2 • KHMT K24A</span>
           </div>
         </a>
       </div>
 
       <div style="position:relative; z-index:2;">
-        <span class="hero-eyebrow">UC02 • UC02.1 • Phân quyền 4 vai trò</span>
+        <span class="hero-eyebrow"> • • Phân quyền 4 vai trò</span>
         <h1 style="font-size:2.3rem; font-weight:900; line-height:1.15; letter-spacing:-0.025em; margin-bottom:14px;">
           Một tài khoản, đúng không gian làm việc.
         </h1>
@@ -46,7 +46,7 @@
       </div>
 
       <div style="font-size:12.5px; opacity:0.76; position:relative; z-index:2;">
-        <a href="../../index.html" style="text-decoration:underline;">← Quay về trang tổng quan JollyPOS</a>
+        <a href="../../index.html" style="text-decoration:underline;">← Quay về trang tổng quan Jollibee</a>
       </div>
     </aside>
 
@@ -59,7 +59,7 @@
 
         <div class="tabs w-full mb-5" style="display:grid; grid-template-columns:1fr 1fr;">
           <button type="button" class="tab-btn active" id="tabLoginBtn" onclick="AuthPage.switchMode('login')">Đăng nhập</button>
-          <button type="button" class="tab-btn" id="tabRecoverBtn" onclick="AuthPage.switchMode('recover')">Khôi phục (UC02.1)</button>
+          <button type="button" class="tab-btn" id="tabRecoverBtn" onclick="AuthPage.switchMode('recover')">Khôi phục</button>
         </div>
 
         <div id="lockoutBanner" class="alert alert-danger mb-4 hidden"></div>
@@ -100,12 +100,17 @@
 
         <section id="recoverView" class="hidden">
           <h2 class="card-title" style="font-size:1.45rem;">Xử lý đăng nhập lỗi &amp; Đặt lại mật khẩu</h2>
-          <p class="card-subtitle mb-5">Nhập tên đăng nhập hoặc số điện thoại liên kết để đặt lại mật khẩu và mở khóa tạm (nếu nhập sai quá 5 lần).</p>
+            <p class="card-subtitle mb-5">Nhập tên tài khoản và số điện thoại đã đăng ký, sau đó tạo mật khẩu mới.</p>
 
           <form id="recoverForm" novalidate>
             <div class="form-group">
-              <label class="form-label" for="recoverIdentifier">Tên đăng nhập hoặc Số điện thoại liên kết</label>
-              <input type="text" id="recoverIdentifier" class="form-control" placeholder="VD: khach hoặc 0912345678" required>
+              <label class="form-label" for="recoverUsername">Tên tài khoản</label>
+              <input type="text" id="recoverUsername" class="form-control" placeholder="Nhập tên tài khoản" autocomplete="username" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="recoverPhone">Số điện thoại</label>
+              <input type="tel" id="recoverPhone" class="form-control" placeholder="Nhập số điện thoại đã đăng ký" autocomplete="tel" required>
             </div>
 
             <div class="form-group">
@@ -113,7 +118,12 @@
               <input type="password" id="recoverNewPass" class="form-control" placeholder="Tối thiểu 6 ký tự" required>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-lg w-full mt-2">Gửi yêu cầu cập nhật mật khẩu</button>
+            <div class="form-group">
+              <label class="form-label" for="recoverConfirmPass">Xác nhận mật khẩu mới</label>
+              <input type="password" id="recoverConfirmPass" class="form-control" placeholder="Nhập lại mật khẩu mới" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg w-full mt-2">Gửi mã OTP</button>
           </form>
 
           <p class="text-center mt-4" style="font-size:13.5px;">

@@ -25,7 +25,42 @@
     order.hoaDon.daDoiChieu = false;
     order.saiLechNote = (saiLechNote || '').trim() || 'Sai lệch số lượng món trên hóa đơn — cần phục vụ/quản lý điều chỉnh.';
     global.JollyStore.saveStore(db);
-    return { ok: true, message: `Đã gửi cảnh báo sai lệch cho Phục vụ/Quản lý đối với ${order.hoaDon.maHoaDon} (UC08.1 - Ngoại lệ A1).` };
+    return { ok: true, message: `Đã gửi cảnh báo sai lệch cho Phục vụ/Quản lý đối với ${order.hoaDon.maHoaDon} - Ngoại lệ A1).` };
+  }
+
+  function xoaMonKhoiHoaDon(maDon, itemIndex) {
+    const db = global.JollyStore.getStore();
+    const order = db.orders.find(o => o.maDon === maDon);
+    if (!order || !order.items[itemIndex]) return { ok: false, message: 'Không tìm thấy món cần xóa trong hóa đơn.' };
+    if (order.hoaDon.trangThai === 'Đã thanh toán') {
+      return { ok: false, message: 'Không thể xóa món khỏi hóa đơn đã thanh toán.' };
+    }
+    if (order.items.length <= 1) {
+      return { ok: false, message: 'Hóa đơn cần còn ít nhất một món. Hãy hủy đơn nếu muốn xóa toàn bộ.' };
+    }
+
+    const nextItems = order.items.filter((_, index) => index !== itemIndex);
+    const nextTotal = nextItems.reduce((sum, item) => sum + (Number(item.soLuong) || 0) * (Number(item.donGia) || 0), 0);
+    const paid = Number(order.hoaDon.tongTienDaNhan) || 0;
+    if (nextTotal < paid) {
+      return { ok: false, message: `Không thể xóa món vì tổng hóa đơn mới thấp hơn số đã thu (${global.JollyUtils.formatVND(paid)}).` };
+    }
+
+    const removed = order.items[itemIndex];
+    order.items = nextItems;
+    order.hoaDon.tongTienCanThu = nextTotal;
+    order.saiLechNote = '';
+    if (nextTotal === paid) {
+      order.hoaDon.daDoiChieu = true;
+      order.hoaDon.trangThai = 'Đã thanh toán';
+      order.trangThai = 'Hoàn tất';
+      releaseOrderResources(db, order);
+    } else {
+      order.hoaDon.daDoiChieu = false;
+      order.hoaDon.trangThai = paid > 0 ? 'Chờ thanh toán bổ sung' : 'Chờ thanh toán';
+    }
+    global.JollyStore.saveStore(db);
+    return { ok: true, message: `Đã xóa món "${removed.tenMon}" khỏi hóa đơn ${order.hoaDon.maHoaDon}; tổng tiền đã được cập nhật.` };
   }
 
   function xacNhanThanhToan(maDon, payments) {
@@ -47,7 +82,7 @@
       return {
         ok: false,
         code: 'A2',
-        message: `Số tiền nhận (${global.JollyUtils.formatVND(totalTendered)}) chưa đủ so với số tiền cần thu (${global.JollyUtils.formatVND(remaining)}). Vui lòng kiểm tra lại (UC08 - Ngoại lệ A2).`
+        message: `Số tiền nhận (${global.JollyUtils.formatVND(totalTendered)}) chưa đủ so với số tiền cần thu (${global.JollyUtils.formatVND(remaining)}). Vui lòng kiểm tra lại.`
       };
     }
 
@@ -126,17 +161,21 @@
 
     const extraDue = Math.max(0, order.hoaDon.tongTienCanThu - order.hoaDon.tongTienDaNhan);
     const paidAmount = Number(soTien) || 0;
+    const method = phuongThuc || 'Tiền mặt';
 
     if (extraDue === 0) {
       return { ok: false, code: 'A1', message: 'Hóa đơn hiện không có khoản phát sinh nào cần thu thêm.' };
     }
-    if (paidAmount !== extraDue) {
+    if (method === 'Tiền mặt' ? paidAmount < extraDue : paidAmount !== extraDue) {
       return {
         ok: false,
         code: 'A1',
-        message: `Cảnh báo chênh lệch (UC08.2 - A1): Số tiền bổ sung nhập (${global.JollyUtils.formatVND(paidAmount)}) không khớp khoản phát sinh cần thu (${global.JollyUtils.formatVND(extraDue)}).`
+        message: method === 'Tiền mặt'
+          ? `Tiền mặt nhận được (${global.JollyUtils.formatVND(paidAmount)}) chưa đủ khoản phát sinh cần thu (${global.JollyUtils.formatVND(extraDue)}).`
+          : `Số tiền chuyển khoản (${global.JollyUtils.formatVND(paidAmount)}) phải khớp khoản phát sinh cần thu (${global.JollyUtils.formatVND(extraDue)}).`
       };
     }
+    const change = method === 'Tiền mặt' ? paidAmount - extraDue : 0;
 
     const seq = db.nextPaymentSeq || 102;
     db.nextPaymentSeq = seq + 1;
@@ -145,12 +184,12 @@
       maNhanVienThuNgan: db.currentUser?.maNhanVien || 'NV02',
       thoiGianXacNhan: global.JollyUtils.nowString(),
       daXacNhan: true,
-      soTienXacNhan: paidAmount,
-      phuongThuc: phuongThuc || 'Tiền mặt',
+      soTienXacNhan: extraDue,
+      phuongThuc: method,
       loai: 'Thanh toán bổ sung'
     });
 
-    order.hoaDon.tongTienDaNhan += paidAmount;
+    order.hoaDon.tongTienDaNhan += extraDue;
     order.hoaDon.trangThai = 'Đã thanh toán';
     order.trangThai = 'Hoàn tất';
     releaseOrderResources(db, order);
@@ -159,12 +198,13 @@
     return {
       ok: true,
       order,
-      message: `Đã cộng dồn ${global.JollyUtils.formatVND(paidAmount)} và hoàn tất thanh toán hóa đơn ${order.hoaDon.maHoaDon}!`
+      message: `Đã cộng dồn ${global.JollyUtils.formatVND(extraDue)} và hoàn tất thanh toán hóa đơn ${order.hoaDon.maHoaDon}!${change > 0 ? ' Tiền thối lại: ' + global.JollyUtils.formatVND(change) : ''}`
     };
   }
 
   global.BillingService = {
     kiemTraHoaDon,
+    xoaMonKhoiHoaDon,
     xacNhanThanhToan,
     themMonBoSung,
     xacNhanThanhToanBoSung

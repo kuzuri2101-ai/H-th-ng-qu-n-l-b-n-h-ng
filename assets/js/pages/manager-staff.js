@@ -8,7 +8,6 @@
 
     const allStaff = db.users.filter(u => u.vaiTro !== 'KhachHang');
     const activeCount = allStaff.filter(u => u.trangThai === 'Hoạt động').length;
-    const lockedCount = allStaff.filter(u => u.trangThai === 'Đã khóa').length;
     const totalPayroll = allStaff.reduce((s, u) => s + (Number(u.luong) || 0), 0);
 
     document.getElementById('staffHrKpis').innerHTML = `
@@ -21,11 +20,6 @@
         <div class="kpi-card__label">Đang hoạt động</div>
         <div class="kpi-card__value num text-success">${activeCount}</div>
         <div class="kpi-card__meta">Có quyền đăng nhập vào POS</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-card__label">Tài khoản bị khóa</div>
-        <div class="kpi-card__value num text-danger">${lockedCount}</div>
-        <div class="kpi-card__meta">Bị chặn đăng nhập ở UC02</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-card__label">Tổng quỹ lương tháng</div>
@@ -54,11 +48,9 @@
             <span class="badge ${u.trangThai === 'Hoạt động' ? 'badge-success' : 'badge-danger'}">${escapeHTML(u.trangThai)}</span>
           </td>
           <td class="text-right">
-            <div class="flex gap-1" style="justify-content:flex-end;">
+            <div class="flex gap-1" style="justify-content:flex-end; white-space:nowrap;">
               <button type="button" class="btn btn-outline btn-sm" onclick="ManagerStaffPage.openModal('${u.maNguoiDung}')">Sửa</button>
-              <button type="button" class="btn ${u.trangThai === 'Hoạt động' ? 'btn-danger-ghost' : 'btn-soft-brand'} btn-sm" onclick="ManagerStaffPage.toggleLock('${u.maNguoiDung}')">
-                ${u.trangThai === 'Hoạt động' ? 'Khóa' : 'Mở'}
-              </button>
+              <button type="button" class="btn btn-danger-ghost btn-sm" onclick="ManagerStaffPage.deleteStaff('${u.maNguoiDung}')">Xóa</button>
             </div>
           </td>
         </tr>
@@ -102,17 +94,22 @@
     document.getElementById('staffModal').classList.remove('open');
   }
 
-  function toggleLock(maNguoiDung) {
-    const res = AdminService.toggleKhoaNhanVien(maNguoiDung);
+  function deleteStaff(maNguoiDung) {
+    const db = JollyStore.getStore();
+    const staff = db.users.find(u => u.maNguoiDung === maNguoiDung && u.maNhanVien);
+    if (!staff) return;
+    if (!window.confirm(`Bạn có chắc muốn xóa nhân viên ${staff.hoTen} (${staff.maNhanVien})? Thao tác này không thể hoàn tác.`)) return;
+
+    const res = AdminService.xoaNhanVien(maNguoiDung);
     JollyUtils.showToast(res.message, res.ok ? 'warning' : 'danger');
-    render();
+    if (res.ok) render();
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     JollyShell.renderWorkspaceShell({
       activeKey: 'manager-staff',
       pageTitle: 'Quản lý thông tin nhân viên',
-      pageSubtitle: 'Phân hệ Quản lý nhà hàng • UC11 (Lớp NhanVien)'
+      pageSubtitle: 'Phân hệ Quản lý nhà hàng • (Lớp NhanVien)'
     });
 
     document.querySelectorAll('#hrRoleChips .chip').forEach(btn => {
@@ -151,5 +148,5 @@
     render();
   });
 
-  global.ManagerStaffPage = { openModal, closeModal, toggleLock };
+  global.ManagerStaffPage = { openModal, closeModal, deleteStaff };
 })(window);

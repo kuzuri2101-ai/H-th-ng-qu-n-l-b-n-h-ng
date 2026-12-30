@@ -1,6 +1,10 @@
 (function (global) {
   let activeCat = 'all';
 
+  function resolveImage(src) {
+    return src?.startsWith('assets/') ? global.JollyConfig.resolveUrl(src) : src;
+  }
+
   function render() {
     const db = JollyStore.getStore();
     const { escapeHTML, formatVND } = JollyUtils;
@@ -49,7 +53,7 @@
       <tr>
         <td>
           <div class="flex items-center gap-3">
-            <img src="${m.img}" alt="${escapeHTML(m.tenMon)}" style="width:44px; height:44px; border-radius:10px; object-fit:cover; flex-shrink:0;">
+            <img src="${resolveImage(m.img)}" alt="${escapeHTML(m.tenMon)}" style="width:44px; height:44px; border-radius:10px; object-fit:cover; flex-shrink:0;">
             <div style="min-width:0;">
               <div class="fw-700"><span class="text-muted num" style="font-size:12px;">${escapeHTML(m.maMon)}</span> • ${escapeHTML(m.tenMon)}</div>
               <div class="text-muted line-clamp-2" style="font-size:12px; max-width:260px;">${escapeHTML(m.moTa)}</div>
@@ -137,7 +141,7 @@
     JollyShell.renderWorkspaceShell({
       activeKey: 'manager-menu',
       pageTitle: 'Quản lý thực đơn món',
-      pageSubtitle: 'Phân hệ Quản lý nhà hàng • UC09 (Cập nhật menu món)'
+      pageSubtitle: 'Phân hệ Quản lý nhà hàng • (Cập nhật menu món)'
     });
 
     document.getElementById('mgrMenuSearch')?.addEventListener('input', render);

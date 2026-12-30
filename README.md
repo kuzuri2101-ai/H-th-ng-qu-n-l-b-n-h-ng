@@ -1,9 +1,9 @@
-# JollyPOS — Hệ thống Quản lý Bán hàng Nhà hàng
+# Jollibee — Hệ thống Quản lý Bán hàng Nhà hàng
 
 > **Đồ án môn Phân tích & Thiết kế Hệ thống — Nhóm 2 (KHMT K24A)**  
 > Tài liệu đặc tả gốc: `Dự án của nhóm 2 - KHMT K24A.docx`
 
-**JollyPOS** là ứng dụng web mô phỏng đầy đủ quy trình vận hành nhà hàng thức ăn nhanh (khảo sát thực tế tại **Jollibee** với mô hình **46 bàn ăn chia 2 tầng**, **20 thiết bị chuông báo rung điện tử**, hỗ trợ **ăn tại quán / mang về** và **thanh toán kết hợp nhiều phương thức**).
+**Jollibee** là ứng dụng web mô phỏng đầy đủ quy trình vận hành nhà hàng thức ăn nhanh (khảo sát thực tế tại **Jollibee** với mô hình **46 bàn ăn chia 2 tầng**, **20 thiết bị chuông báo rung điện tử**, hỗ trợ **ăn tại quán / mang về** và **thanh toán kết hợp nhiều phương thức**).
 
 Toàn bộ giao diện và nghiệp vụ được xây dựng bằng **HTML5, CSS3 và JavaScript thuần (không cần cài đặt Node/Build)**, đồng bộ dữ liệu thời gian thực giữa các phân hệ thông qua `localStorage`, chạy mượt cả khi mở trực tiếp trên máy lẫn khi triển khai lên **GitHub Pages**.
 

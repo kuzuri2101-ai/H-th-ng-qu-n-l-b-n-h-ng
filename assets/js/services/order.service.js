@@ -1,4 +1,76 @@
 (function (global) {
+  const CONFIRM_TIMEOUT_MS = 5 * 60 * 1000;
+
+  function formatDurationMMSS(ms) {
+    const totalSec = Math.max(0, Math.floor(Math.abs(ms) / 1000));
+    const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+    const secs = String(totalSec % 60).padStart(2, '0');
+    return `${mins}:${secs}`;
+  }
+
+  function getOrderTimeoutInfo(order, nowMs = Date.now()) {
+    if (!order || order.trangThai !== 'Chờ xác nhận') {
+      return { hasTimeout: false, remainingMs: 0, isOverdue: false, formatted: '00:00' };
+    }
+    let deadline = Number(order.confirmDeadlineMs);
+    if (!Number.isFinite(deadline)) {
+      const db = global.JollyStore.getStore();
+      const target = db.orders.find(o => o.maDon === order.maDon);
+      deadline = nowMs + CONFIRM_TIMEOUT_MS;
+      if (target) {
+        target.createdAtMs = target.createdAtMs || nowMs;
+        target.confirmDeadlineMs = deadline;
+        target.timeoutNotified = Boolean(target.timeoutNotified);
+        global.JollyStore.saveStore(db);
+      }
+      order.confirmDeadlineMs = deadline;
+    }
+    const remainingMs = deadline - nowMs;
+    const isOverdue = remainingMs <= 0;
+    return {
+      hasTimeout: true,
+      remainingMs,
+      isOverdue,
+      formatted: formatDurationMMSS(isOverdue ? Math.abs(remainingMs) : remainingMs)
+    };
+  }
+
+  function fastForwardOrderTimeout(maDon = null, ms = CONFIRM_TIMEOUT_MS) {
+    const db = global.JollyStore.getStore();
+    const nowMs = Date.now();
+    let count = 0;
+    db.orders.forEach(o => {
+      if (o.trangThai !== 'Chờ xác nhận') return;
+      if (maDon && o.maDon !== maDon) return;
+      const baseDeadline = Number.isFinite(Number(o.confirmDeadlineMs))
+        ? Number(o.confirmDeadlineMs)
+        : nowMs + CONFIRM_TIMEOUT_MS;
+      o.createdAtMs = (Number(o.createdAtMs) || nowMs) - ms;
+      o.confirmDeadlineMs = Math.min(baseDeadline - ms, nowMs - 1000);
+      count += 1;
+    });
+    if (!count) {
+      return { ok: false, message: 'Không có đơn hàng nào đang ở trạng thái Chờ xác nhận.' };
+    }
+    global.JollyStore.saveStore(db);
+    return {
+      ok: true,
+      count,
+      message: maDon
+        ? `Đã tua nhanh +5 phút cho đơn ${maDon}.`
+        : `Đã tua nhanh +5 phút cho ${count} đơn đang chờ xác nhận.`
+    };
+  }
+
+  function markTimeoutNotified(maDon) {
+    const db = global.JollyStore.getStore();
+    const order = db.orders.find(o => o.maDon === maDon);
+    if (!order || order.timeoutNotified) return false;
+    order.timeoutNotified = true;
+    global.JollyStore.saveStore(db);
+    return true;
+  }
+
   function setOrderContext(patch) {
     const db = global.JollyStore.getStore();
     db.orderContext = { ...db.orderContext, ...patch };
@@ -74,7 +146,7 @@
       return { ok: false, code: 'CLOSED', message: 'Nhà hàng hiện đang ở trạng thái chưa mở cửa.' };
     }
     if (!db.currentUser) {
-      return { ok: false, code: 'AUTH_REQUIRED', message: 'Vui lòng đăng nhập để xác nhận gửi đơn gọi món (UC02).' };
+      return { ok: false, code: 'AUTH_REQUIRED', message: 'Vui lòng đăng nhập để xác nhận gửi đơn gọi món.' };
     }
     if (!db.cart.length) {
       return { ok: false, code: 'EMPTY', message: 'Danh sách món đang trống. Vui lòng chọn ít nhất 1 món.' };
@@ -105,9 +177,13 @@
       }
     }
 
+    const nowMs = Date.now();
     const order = {
       maDon,
       thoiGianTao: now,
+      createdAtMs: nowMs,
+      confirmDeadlineMs: nowMs + CONFIRM_TIMEOUT_MS,
+      timeoutNotified: false,
       maKhachHang: db.currentUser.maKhachHang || null,
       khachHang: db.currentUser.hoTen,
       maNhanVienPhucVu: null,
@@ -184,9 +260,13 @@
       if (bell) bell.dangDung = true;
     }
 
+    const nowMs = Date.now();
     const order = {
       maDon,
       thoiGianTao: now,
+      createdAtMs: nowMs,
+      confirmDeadlineMs: nowMs + CONFIRM_TIMEOUT_MS,
+      timeoutNotified: false,
       maKhachHang: null,
       khachHang: (khachHang || '').trim() || 'Khách tại quầy',
       maNhanVienPhucVu: db.currentUser?.maNhanVien || 'NV01',
@@ -317,16 +397,19 @@
     return { ok: true, order, message: `Đơn ${maDon} chuyển sang trạng thái "${status}".${extraMsg}` };
   }
 
-  function huyDon(maDon) {
+  function huyDon(maDon, reason = '') {
     const db = global.JollyStore.getStore();
-    const idx = db.orders.findIndex(o => o.maDon === maDon);
-    if (idx === -1) return { ok: false, message: 'Không tìm thấy đơn hàng.' };
+    const order = db.orders.find(o => o.maDon === maDon);
+    if (!order) return { ok: false, message: 'Không tìm thấy đơn hàng.' };
 
-    const order = db.orders[idx];
+    if (order.trangThai === 'Đã hủy') {
+      return { ok: false, message: `Đơn ${maDon} đã ở trạng thái Đã hủy.` };
+    }
     if (order.hoaDon.tongTienDaNhan > 0) {
       return { ok: false, message: 'Không thể hủy đơn đã phát sinh giao dịch thu tiền.' };
     }
 
+    const timeoutInfo = getOrderTimeoutInfo(order);
     if (order.maBan) {
       const tbl = db.tables.find(t => t.maBan === order.maBan);
       if (tbl && tbl.trangThaiBan === 'Đang phục vụ') tbl.trangThaiBan = 'Trống';
@@ -336,12 +419,20 @@
       if (bell) bell.dangDung = false;
     }
 
-    db.orders.splice(idx, 1);
+    order.trangThai = 'Đã hủy';
+    order.hoaDon.trangThai = 'Đã hủy';
+    order.thoiGianHuy = global.JollyUtils.nowString();
+    order.lyDoHuy = (reason || '').trim() || (timeoutInfo.isOverdue ? 'Quá hạn xác nhận 5 phút' : 'Nhân viên hủy đơn (A1)');
+
     global.JollyStore.saveStore(db);
-    return { ok: true, message: `Đã hủy đơn ${maDon} và giải phóng bàn/chuông (UC07 - Ngoại lệ A1).` };
+    return { ok: true, order, message: `Đã hủy đơn ${maDon} và giải phóng bàn/chuông - Ngoại lệ A1).` };
   }
 
   global.OrderService = {
+    CONFIRM_TIMEOUT_MS,
+    getOrderTimeoutInfo,
+    fastForwardOrderTimeout,
+    markTimeoutNotified,
     setOrderContext,
     addToCart,
     updateCartItem,

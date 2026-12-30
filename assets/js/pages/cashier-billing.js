@@ -3,6 +3,7 @@
   let selectedOrderId = '';
   let activePayTab = 'main';
   let splitPaymentMode = false;
+  let pendingConfirmation = null;
 
   function renderKPIs() {
     const db = JollyStore.getStore();
@@ -14,12 +15,12 @@
 
     document.getElementById('cashierKpiGrid').innerHTML = `
       <div class="kpi-card">
-        <div class="kpi-card__label">Hóa đơn chờ thu (UC08)</div>
+        <div class="kpi-card__label">Hóa đơn chờ thu</div>
         <div class="kpi-card__value num text-warning">${unpaid.length}</div>
         <div class="kpi-card__meta">Tổng chờ thu: ${formatVND(unpaid.reduce((s, o) => s + Math.max(0, o.hoaDon.tongTienCanThu - o.hoaDon.tongTienDaNhan), 0))}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-card__label">Chờ bổ sung (UC08.2)</div>
+        <div class="kpi-card__label">Chờ bổ sung</div>
         <div class="kpi-card__value num text-brand">${extra.length}</div>
         <div class="kpi-card__meta">Hóa đơn phát sinh gọi thêm món</div>
       </div>
@@ -31,7 +32,7 @@
       <div class="kpi-card">
         <div class="kpi-card__label">Tổng tiền đã xác nhận</div>
         <div class="kpi-card__value num">${formatVND(totalCollected)}</div>
-        <div class="kpi-card__meta">Tự động cộng vào báo cáo UC12</div>
+        <div class="kpi-card__meta">Tự động cộng vào báo cáo</div>
       </div>
     `;
   }
@@ -40,6 +41,7 @@
     const db = JollyStore.getStore();
     const kw = (document.getElementById('billSearchInput').value || '').toLowerCase().trim();
     return db.orders.filter(o => {
+      if (o.trangThai === 'Đã hủy' || o.hoaDon.trangThai === 'Đã hủy') return false;
       const statusMatch =
         billFilter === 'all' ||
         (billFilter === 'unpaid' && o.hoaDon.trangThai !== 'Đã thanh toán') ||
@@ -127,12 +129,13 @@
             </div>
             <div class="flex gap-2 no-print">
               <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">${ICONS.printer} In hóa đơn</button>
+              <button type="button" class="btn btn-danger-ghost btn-sm" onclick="CashierBillingPage.deleteOrder('${order.maDon}')" ${hd.tongTienDaNhan > 0 ? 'disabled title="Không thể xóa đơn đã phát sinh thu tiền"' : ''}>Xóa đơn</button>
             </div>
           </div>
 
           ${order.saiLechNote ? `
             <div class="alert alert-danger mb-4">
-              <strong>Cảnh báo sai lệch (UC08.1 - A1):</strong> ${escapeHTML(order.saiLechNote)}
+              <strong>Cảnh báo sai lệch - A1):</strong> ${escapeHTML(order.saiLechNote)}
             </div>
           ` : ''}
 
@@ -145,10 +148,11 @@
                     <th class="text-center">SL</th>
                     <th class="text-right">Đơn giá</th>
                     <th class="text-right">Thành tiền</th>
+                    <th class="no-print">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${order.items.map(it => `
+                  ${order.items.map((it, itemIndex) => `
                     <tr>
                       <td>
                         <div class="fw-700">${escapeHTML(it.tenMon)}</div>
@@ -157,6 +161,7 @@
                       <td class="text-center num fw-700">${it.soLuong}</td>
                       <td class="text-right num">${formatVND(it.donGia)}</td>
                       <td class="text-right num fw-800">${formatVND(it.soLuong * it.donGia)}</td>
+                      <td class="no-print">${hd.trangThai !== 'Đã thanh toán' && order.items.length > 1 ? `<button type="button" class="btn btn-danger-ghost btn-sm" onclick="CashierBillingPage.removeDish('${order.maDon}', ${itemIndex})" aria-label="Xóa ${escapeHTML(it.tenMon)} khỏi hóa đơn">Xóa món</button>` : '<span class="text-muted">—</span>'}</td>
                     </tr>
                   `).join('')}
                 </tbody>
@@ -180,7 +185,7 @@
           </div>
 
           <div class="flex items-center justify-between flex-wrap gap-2 mt-4 no-print">
-            <span class="text-muted" style="font-size:12px;">Bước kiểm tra đối chiếu hóa đơn (UC08.1)</span>
+            <span class="text-muted" style="font-size:12px;">Bước kiểm tra đối chiếu hóa đơn</span>
             <div class="flex gap-2 flex-wrap">
               <button type="button" class="btn btn-outline btn-sm" onclick="CashierBillingPage.confirmMatch('${order.maDon}')">Xác nhận khớp thực tế</button>
               <button type="button" class="btn btn-danger-ghost btn-sm" onclick="CashierBillingPage.reportMismatch('${order.maDon}')">Báo sai lệch (A1)</button>
@@ -192,10 +197,10 @@
           <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
             <div class="tabs">
               <button type="button" class="tab-btn ${activePayTab === 'main' ? 'active' : ''}" onclick="CashierBillingPage.switchPayTab('main')">
-                Cập nhật thanh toán (UC08)
+                Cập nhật thanh toán
               </button>
               <button type="button" class="tab-btn ${activePayTab === 'extra' ? 'active' : ''}" onclick="CashierBillingPage.switchPayTab('extra')">
-                Thanh toán bổ sung (UC08.2)
+                Thanh toán bổ sung
               </button>
             </div>
             <span class="badge badge-neutral">Không tích hợp cổng ngân hàng ngoài</span>
@@ -206,7 +211,7 @@
           ${activePayTab === 'main' ? `
             ${remaining === 0 ? `
               <div class="alert alert-success">
-                Hóa đơn <strong>${escapeHTML(hd.maHoaDon)}</strong> đã thanh toán đủ ${formatVND(hd.tongTienDaNhan)}. Nếu khách gọi thêm món, chuyển sang tab <strong>Thanh toán bổ sung (UC08.2)</strong>.
+                Hóa đơn <strong>${escapeHTML(hd.maHoaDon)}</strong> đã thanh toán đủ ${formatVND(hd.tongTienDaNhan)}. Nếu khách gọi thêm món, chuyển sang tab <strong>Thanh toán bổ sung</strong>.
               </div>
             ` : `
               <form id="mainPayForm" onsubmit="CashierBillingPage.submitMainPayment(event)">
@@ -277,16 +282,21 @@
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label" for="extraPayMethod">Phương thức thu bổ sung</label>
-                  <select id="extraPayMethod" class="form-control">
+                  <select id="extraPayMethod" class="form-control" onchange="CashierBillingPage.updateExtraChangePreview(${remaining})">
                     <option value="Tiền mặt">Tiền mặt</option>
                     <option value="Chuyển khoản QR">Chuyển khoản QR</option>
                   </select>
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="extraPayAmount">Số tiền bổ sung thực nhận (VNĐ)</label>
-                  <input type="number" id="extraPayAmount" class="form-control num" value="${remaining}" min="0" step="1000" required>
-                  <div class="form-hint">Phải khớp đúng khoản phát sinh ${formatVND(remaining)} (khác số sẽ cảnh báo ngoại lệ A1).</div>
+                  <input type="number" id="extraPayAmount" class="form-control num" value="${remaining}" min="0" step="1000" oninput="CashierBillingPage.updateExtraChangePreview(${remaining})" required>
+                  <div class="form-hint">Tiền mặt có thể nhận dư để trả lại tiền thừa; chuyển khoản QR cần đúng khoản phát sinh ${formatVND(remaining)}.</div>
                 </div>
+              </div>
+
+              <div id="extraChangePreviewBox" class="flex items-center justify-between mb-4" style="padding:10px 14px; border-radius:var(--radius-sm); background:var(--status-success-bg); color:var(--status-success); font-size:13.5px; font-weight:700;">
+                <span>Tiền thối lại cho khách:</span>
+                <span class="num" id="extraChangePreviewValue">0 đ</span>
               </div>
 
               ${!hasPriorPayment && remaining > 0 ? `
@@ -333,6 +343,7 @@
         </div>
       </div>
     `;
+    if (activePayTab === 'extra' && remaining > 0) updateExtraChangePreview(remaining);
   }
 
   function showPayError(msg) {
@@ -400,6 +411,29 @@
     }
   }
 
+  function updateExtraChangePreview(remaining) {
+    const method = document.getElementById('extraPayMethod')?.value || 'Tiền mặt';
+    const amount = Number(document.getElementById('extraPayAmount')?.value || 0);
+    const diff = amount - remaining;
+    const box = document.getElementById('extraChangePreviewBox');
+    const label = box?.firstElementChild;
+    const value = document.getElementById('extraChangePreviewValue');
+    if (!box || !label || !value) return;
+
+    if (method === 'Tiền mặt') {
+      box.style.background = diff < 0 ? 'var(--status-danger-bg)' : 'var(--status-success-bg)';
+      box.style.color = diff < 0 ? 'var(--status-danger)' : 'var(--status-success)';
+      label.textContent = diff < 0 ? 'Còn thiếu:' : 'Tiền thối lại cho khách:';
+      value.textContent = JollyUtils.formatVND(Math.abs(diff));
+      return;
+    }
+
+    box.style.background = diff === 0 ? 'var(--status-success-bg)' : 'var(--status-danger-bg)';
+    box.style.color = diff === 0 ? 'var(--status-success)' : 'var(--status-danger)';
+    label.textContent = diff === 0 ? 'Tiền thối lại cho khách:' : 'Chuyển khoản lệch khoản phải thu:';
+    value.textContent = JollyUtils.formatVND(Math.abs(diff));
+  }
+
   function confirmMatch(maDon) {
     const res = BillingService.kiemTraHoaDon(maDon, { khop: true });
     JollyUtils.showToast(res.message, 'success');
@@ -413,6 +447,61 @@
     });
     JollyUtils.showToast(res.message, 'warning');
     refreshAll();
+  }
+
+  function removeDish(maDon, itemIndex) {
+    const db = JollyStore.getStore();
+    const order = db.orders.find(item => item.maDon === maDon);
+    const dish = order?.items[itemIndex];
+    if (!dish) return;
+    showConfirmation({
+      title: 'Xóa món khỏi hóa đơn?',
+      message: `Bạn muốn xóa “${dish.tenMon}” khỏi đơn ${maDon}? Tổng tiền sẽ được cập nhật theo các món còn lại.`,
+      confirmLabel: 'Xóa món',
+      onConfirm: () => {
+        const result = BillingService.xoaMonKhoiHoaDon(maDon, itemIndex);
+        JollyUtils.showToast(result.message, result.ok ? 'success' : 'danger');
+        if (result.ok) refreshAll();
+      }
+    });
+  }
+
+  function deleteOrder(maDon) {
+    const order = JollyStore.getStore().orders.find(item => item.maDon === maDon);
+    if (!order) return;
+    showConfirmation({
+      title: 'Xóa đơn đặt này?',
+      message: `Đơn ${order.maDon} sẽ bị xóa khỏi danh sách. Bàn và chuông đang gán cho đơn sẽ được giải phóng.`,
+      confirmLabel: 'Xóa đơn',
+      onConfirm: () => {
+        const result = OrderService.huyDon(maDon);
+        JollyUtils.showToast(result.message, result.ok ? 'success' : 'danger');
+        if (result.ok) {
+          selectedOrderId = '';
+          refreshAll();
+        }
+      }
+    });
+  }
+
+  function showConfirmation({ title, message, confirmLabel, onConfirm }) {
+    pendingConfirmation = onConfirm;
+    document.getElementById('cashierConfirmTitle').textContent = title;
+    document.getElementById('cashierConfirmMessage').textContent = message;
+    document.getElementById('cashierConfirmSubmit').textContent = confirmLabel;
+    document.getElementById('cashierConfirmModal').classList.add('open');
+    document.getElementById('cashierConfirmSubmit').focus();
+  }
+
+  function closeConfirmation() {
+    pendingConfirmation = null;
+    document.getElementById('cashierConfirmModal').classList.remove('open');
+  }
+
+  function acceptConfirmation() {
+    const action = pendingConfirmation;
+    closeConfirmation();
+    action?.();
   }
 
   function submitMainPayment(e) {
@@ -461,7 +550,7 @@
     JollyShell.renderWorkspaceShell({
       activeKey: 'cashier-billing',
       pageTitle: 'Thu ngân & Thanh toán hóa đơn',
-      pageSubtitle: 'Phân hệ Nhân viên thu ngân • UC08, UC08.1 & UC08.2'
+      pageSubtitle: 'Phân hệ Nhân viên thu ngân •, &'
     });
     renderKPIs();
     renderBillsList();
@@ -500,6 +589,15 @@
       renderDetail();
     });
 
+    document.getElementById('cashierConfirmCancel')?.addEventListener('click', closeConfirmation);
+    document.getElementById('cashierConfirmSubmit')?.addEventListener('click', acceptConfirmation);
+    document.getElementById('cashierConfirmModal')?.addEventListener('click', event => {
+      if (event.target.id === 'cashierConfirmModal') closeConfirmation();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeConfirmation();
+    });
+
     refreshAll();
   });
 
@@ -509,8 +607,12 @@
     toggleSplitMode,
     setSingleAmount,
     updateChangePreview,
+    updateExtraChangePreview,
     confirmMatch,
     reportMismatch,
+    removeDish,
+    deleteOrder,
+    closeConfirmation,
     submitMainPayment,
     addExtraDish,
     submitExtraPayment

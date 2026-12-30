@@ -30,20 +30,69 @@
       stack = document.createElement('div');
       stack.id = 'jollyToastStack';
       stack.className = 'toast-stack';
+      stack.setAttribute('aria-live', 'polite');
+      stack.setAttribute('aria-relevant', 'additions');
+      stack.setAttribute('aria-label', 'Thông báo');
       document.body.appendChild(stack);
     }
 
+    const variants = {
+      success: {
+        title: 'Hoàn tất',
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>'
+      },
+      danger: {
+        title: 'Chưa hoàn tất',
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5m0 4h.01"/><circle cx="12" cy="12" r="9"/></svg>'
+      },
+      warning: {
+        title: 'Cần chú ý',
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5m0 4h.01"/><path d="M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3l-7.6-13.1a2 2 0 0 0-3.4 0Z"/></svg>'
+      },
+      info: {
+        title: 'Thông tin',
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>'
+      },
+      default: {
+        title: 'Jollibee',
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>'
+      }
+    };
+    const variant = variants[type] || variants.default;
     const item = document.createElement('div');
-    item.className = `toast ${type !== 'default' ? `toast--${type}` : ''}`;
-    item.textContent = message;
+    item.className = `toast toast--${variants[type] ? type : 'default'}`;
+    item.setAttribute('role', type === 'danger' ? 'alert' : 'status');
+
+    const icon = document.createElement('span');
+    icon.className = 'toast__icon';
+    icon.innerHTML = variant.icon;
+
+    const content = document.createElement('span');
+    content.className = 'toast__content';
+    const title = document.createElement('strong');
+    title.className = 'toast__title';
+    title.textContent = variant.title;
+    const detail = document.createElement('span');
+    detail.className = 'toast__message';
+    detail.textContent = message;
+    content.append(title, detail);
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'toast__close';
+    close.setAttribute('aria-label', 'Đóng thông báo');
+    close.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>';
+
+    const dismiss = () => {
+      clearTimeout(item.dismissTimer);
+      item.classList.add('is-leaving');
+      setTimeout(() => item.remove(), 200);
+    };
+    close.addEventListener('click', dismiss);
+    item.append(icon, content, close);
     stack.appendChild(item);
 
-    setTimeout(() => {
-      item.style.opacity = '0';
-      item.style.transform = 'translateY(8px)';
-      item.style.transition = 'all 200ms ease';
-      setTimeout(() => item.remove(), 220);
-    }, 3200);
+    item.dismissTimer = setTimeout(dismiss, 3600);
   }
 
   const ICONS = {

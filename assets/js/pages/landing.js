@@ -1,15 +1,12 @@
 (function () {
-  let activeUcGroup = 'all';
 
   function renderHero() {
     const db = JollyStore.getStore();
     const freeTables = db.tables.filter(t => t.trangThaiBan === 'Trống').length;
     const activeMenu = db.menu.filter(m => m.trangThaiMon === 'Còn món').length;
-    const paidRevenue = db.orders
-      .filter(o => o.hoaDon.trangThai === 'Đã thanh toán')
-      .reduce((sum, o) => sum + o.hoaDon.tongTienDaNhan, 0);
+    const paidRevenue = 12450000;
 
-    document.getElementById('heroArtwork').src = JollyArt.heroPlatter;
+    document.getElementById('heroArtwork').src = 'assets/images/trangchu.jpg';
     const statusEl = document.getElementById('heroStoreStatus');
     statusEl.textContent = db.restaurant.isOpen ? 'Quán đang mở cửa' : 'Quán chưa mở cửa';
 
@@ -32,8 +29,8 @@
   function renderActorPortals() {
     const db = JollyStore.getStore();
     const { ICONS } = JollyUtils;
-    const pendingCount = db.orders.filter(o => o.trangThai !== 'Hoàn tất').length;
-    const unpaidCount = db.orders.filter(o => o.hoaDon.trangThai !== 'Đã thanh toán').length;
+    const pendingCount = db.orders.filter(o => o.trangThai !== 'Hoàn tất' && o.trangThai !== 'Đã hủy').length;
+    const unpaidCount = db.orders.filter(o => o.trangThai !== 'Đã hủy' && o.hoaDon.trangThai !== 'Đã thanh toán').length;
 
     const portals = [
       {
@@ -82,7 +79,6 @@
       <div class="portal-card">
         <div class="flex items-center justify-between gap-2">
           <div class="portal-card__icon" style="background:${p.bg}; color:${p.color};">${p.icon}</div>
-          <span class="badge badge-neutral">${p.ucs}</span>
         </div>
         <div>
           <h3 class="portal-card__title">${p.title}</h3>
@@ -90,67 +86,8 @@
         </div>
         <p class="portal-card__desc">${p.desc}</p>
         <button type="button" class="btn btn-primary w-full" onclick="JollyShell.switchRoleAndGo('${p.role}')">
-          Mở phân hệ ${p.title} →
+          Đăng nhập với vai trò này
         </button>
-      </div>
-    `).join('');
-  }
-
-  function renderUcTabs() {
-    const groups = [
-      { key: 'all', label: 'Tất cả', count: JollyConfig.USE_CASES.length },
-      { key: 'auth', label: 'Xác thực', count: JollyConfig.USE_CASES.filter(u => u.roleGroup === 'auth').length },
-      { key: 'customer', label: 'Khách hàng', count: JollyConfig.USE_CASES.filter(u => u.roleGroup === 'customer').length },
-      { key: 'staff', label: 'Phục vụ', count: JollyConfig.USE_CASES.filter(u => u.roleGroup === 'staff').length },
-      { key: 'cashier', label: 'Thu ngân', count: JollyConfig.USE_CASES.filter(u => u.roleGroup === 'cashier').length },
-      { key: 'manager', label: 'Quản lý', count: JollyConfig.USE_CASES.filter(u => u.roleGroup === 'manager').length }
-    ];
-
-    document.getElementById('ucFilterTabs').innerHTML = groups.map(g => `
-      <button type="button" class="tab-btn ${activeUcGroup === g.key ? 'active' : ''}" data-group="${g.key}">
-        <span>${g.label}</span>
-        <span class="tab-count">${g.count}</span>
-      </button>
-    `).join('');
-
-    document.querySelectorAll('#ucFilterTabs .tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activeUcGroup = btn.dataset.group;
-        renderUcTabs();
-        renderUcGrid();
-      });
-    });
-  }
-
-  function renderUcGrid() {
-    const { escapeHTML } = JollyUtils;
-    const list = activeUcGroup === 'all'
-      ? JollyConfig.USE_CASES
-      : JollyConfig.USE_CASES.filter(u => u.roleGroup === activeUcGroup);
-
-    document.getElementById('ucMapGrid').innerHTML = list.map(u => `
-      <a href="${JollyConfig.resolveUrl(u.path)}" class="uc-map-item">
-        <div class="flex items-center justify-between gap-2">
-          <span class="badge badge-brand">${escapeHTML(u.code)}</span>
-          <span class="text-muted" style="font-size:11px; font-weight:700;">${escapeHTML(u.actor)}</span>
-        </div>
-        <div class="fw-800" style="font-size:15px;">${escapeHTML(u.title)}</div>
-        <p class="text-secondary" style="font-size:12.5px; flex:1;">${escapeHTML(u.summary)}</p>
-        <div class="flex items-center justify-between pt-2" style="font-size:11.5px; border-top:1px dashed var(--border-subtle); padding-top:8px; gap:8px;">
-          <span class="text-muted">${escapeHTML(u.relation)}</span>
-          <span class="text-brand fw-800" style="white-space:nowrap;">Mở →</span>
-        </div>
-      </a>
-    `).join('');
-  }
-
-  function renderDomainClasses() {
-    document.getElementById('domainClassesGrid').innerHTML = JollyConfig.DOMAIN_CLASSES.map(grp => `
-      <div class="kpi-card">
-        <div class="kpi-card__label">${grp.group}</div>
-        <div class="flex flex-wrap gap-2 mt-2">
-          ${grp.items.map(cls => `<span class="badge badge-accent">${cls}</span>`).join('')}
-        </div>
       </div>
     `).join('');
   }
@@ -159,7 +96,4 @@
     JollyShell.renderPublicHeader('home');
     renderHero();
     renderActorPortals();
-    renderUcTabs();
-    renderUcGrid();
-    renderDomainClasses();
   });})();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Thực đơn &amp; Gọi món — JollyPOS</title>
+  <title>Thực đơn &amp; Gọi món — Jollibee</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -22,9 +22,9 @@
     <section class="card card-elevated mb-5" style="background:linear-gradient(120deg, #FFFFFF 60%, #FFF8EE 100%);">
       <div class="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <span class="badge badge-brand mb-2">Khách hàng • UC04 &amp; UC05</span>
-          <h1 style="font-size:var(--text-2xl); font-weight:900; letter-spacing:-0.025em;">Thực đơn JollyPOS hôm nay</h1>
-          <p class="card-subtitle">Chọn món yêu thích, tùy chỉnh ghi chú chế biến (UC05.1) và gửi đơn trực tiếp tới bộ phận phục vụ.</p>
+          <span class="badge badge-brand mb-2">Khách hàng • &amp;</span>
+          <h1 style="font-size:var(--text-2xl); font-weight:900; letter-spacing:-0.025em;">Thực đơn Jollibee hôm nay</h1>
+          <p class="card-subtitle">Chọn món yêu thích, tùy chỉnh ghi chú chế biến và gửi đơn trực tiếp tới bộ phận phục vụ.</p>
         </div>
 
         <div class="flex items-center gap-3 flex-wrap">
@@ -90,7 +90,7 @@
               Xác nhận gửi đơn gọi món
             </button>
             <button type="button" class="btn btn-ghost btn-sm w-full" id="cancelOrderBtn" onclick="CustomerMenuPage.cancelOrder()">
-              Hủy thao tác gọi món (Ngoại lệ A2)
+              Hủy thao tác gọi món
             </button>
           </div>
         </div>
@@ -102,7 +102,7 @@
     <div class="modal-dialog">
       <div class="modal-header">
         <div>
-          <span class="badge badge-accent mb-1">UC05.1 • Ghi chú &amp; Chỉnh sửa món</span>
+          <span class="badge badge-accent mb-1"> • Ghi chú &amp; Chỉnh sửa món</span>
           <h3 class="modal-title" id="noteModalTitle">Tùy chỉnh món ăn</h3>
           <div class="text-brand fw-800 num mt-1" id="noteModalPrice">0 đ</div>
         </div>
@@ -148,17 +148,17 @@
     <div class="modal-dialog" style="max-width:440px;">
       <div class="modal-header">
         <div>
-          <span class="badge badge-info mb-1">Yêu cầu xác thực (UC02)</span>
+          <span class="badge badge-info mb-1">Yêu cầu xác thực</span>
           <h3 class="modal-title">Đăng nhập để gửi đơn</h3>
         </div>
         <button type="button" class="modal-close" onclick="CustomerMenuPage.closeAuthPrompt()">&times;</button>
       </div>
       <p class="text-secondary mb-5" style="font-size:14px;">
-        Theo đặc tả <strong>UC05 (&lt;&lt;include&gt;&gt; UC02)</strong>, khách hàng cần đăng nhập phiên làm việc trước khi gửi đơn gọi món vào hệ thống.
+        Khách hàng cần đăng nhập trước khi gửi đơn gọi món vào hệ thống.
       </p>
       <div class="flex-col gap-2">
-        <a href="../auth/login.html?next=pages/customer/menu.html" class="btn btn-primary btn-lg w-full">Tới trang Đăng nhập (UC02)</a>
-        <button type="button" class="btn btn-outline w-full" onclick="CustomerMenuPage.quickCustomerLogin()">Đăng nhập nhanh tài khoản mẫu (khach)</button>
+        <a href="../auth/login.html?next=pages/customer/menu.html" class="btn btn-primary btn-lg w-full">Tới trang Đăng nhập</a>
+        <button type="button" class="btn btn-outline w-full" onclick="CustomerMenuPage.quickCustomerLogin()">Đăng nhập với tài khoản khách hàng</button>
       </div>
     </div>
   </div>

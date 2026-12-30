@@ -49,7 +49,7 @@
     const sec = AuthService.getLockRemainingSec();
     if (sec > 0) {
       banner.classList.remove('hidden');
-      banner.textContent = `Cảnh báo (UC02.1 - Ngoại lệ A1): Nhập sai quá 5 lần quy định. Tạm khóa đăng nhập còn ${sec} giây. Bạn có thể đặt lại mật khẩu ở tab Khôi phục để mở khóa ngay.`;
+      banner.textContent = `Cảnh báo: Nhập sai quá 5 lần quy định. Tạm khóa đăng nhập còn ${sec} giây. Bạn có thể đặt lại mật khẩu ở tab Khôi phục để mở khóa ngay.`;
       if (submitBtn) submitBtn.disabled = true;
     } else {
       banner.classList.add('hidden');
@@ -64,6 +64,15 @@
       { user: 'thungan', role: 'Thu ngân', name: 'Nguyễn Hoàng Hiệp' },
       { user: 'quanly', role: 'Quản lý', name: 'Nông Duy Thịnh' }
     ];
+
+    const requestedRole = JollyUtils.getQueryParam('role');
+    const roleAccounts = {
+      KhachHang: 'khach',
+      NhanVienPhucVu: 'phucvu',
+      NhanVienThuNgan: 'thungan',
+      QuanLy: 'quanly'
+    };
+    if (roleAccounts[requestedRole]) fillDemoAccount(roleAccounts[requestedRole]);
 
     const quickBox = document.getElementById('demoQuickFill');
     if (quickBox) {
@@ -115,9 +124,15 @@
 
     document.getElementById('recoverForm')?.addEventListener('submit', e => {
       e.preventDefault();
-      const key = document.getElementById('recoverIdentifier').value;
+      const username = document.getElementById('recoverUsername').value;
+      const phone = document.getElementById('recoverPhone').value;
       const newPass = document.getElementById('recoverNewPass').value;
-      const res = AuthService.khoiPhucMatKhau(key, newPass);
+      const confirmPass = document.getElementById('recoverConfirmPass').value;
+      if (newPass !== confirmPass) {
+        showFeedback('danger', 'Mật khẩu xác nhận không khớp. Vui lòng kiểm tra lại.');
+        return;
+      }
+      const res = AuthService.khoiPhucMatKhau(username, phone, newPass);
       syncLockoutBanner();
 
       if (!res.ok) {

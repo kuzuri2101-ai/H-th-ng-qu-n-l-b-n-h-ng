@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Điều phối &amp; Phục vụ — JollyPOS</title>
+  <title>Điều phối &amp; Phục vụ — Jollibee</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -25,12 +25,13 @@
 
         <div class="flex items-center justify-between flex-wrap gap-3 mb-5">
           <div class="tabs">
-            <button type="button" class="tab-btn active" id="tabQueueBtn" onclick="StaffOrdersPage.switchTab('queue')">Hàng đợi điều phối &amp; Xác nhận (UC06 / UC07)</button>
-            <button type="button" class="tab-btn" id="tabCounterBtn" onclick="StaffOrdersPage.switchTab('counter')">+ Ghi nhận đơn tại quầy (UC06)</button>
+            <button type="button" class="tab-btn active" id="tabQueueBtn" onclick="StaffOrdersPage.switchTab('queue')">Hàng đợi điều phối &amp; Xác nhận /</button>
+            <button type="button" class="tab-btn" id="tabCounterBtn" onclick="StaffOrdersPage.switchTab('counter')">+ Ghi nhận đơn tại quầy</button>
           </div>
           <div class="flex gap-2">
-            <button type="button" class="btn btn-accent btn-sm" onclick="StaffOrdersPage.openAssignModal()">Gán Bàn / Số chuông (UC06.1)</button>
-            <a href="../customer/tables.html" class="btn btn-outline btn-sm">Xem sơ đồ 46 bàn (UC03)</a>
+            <button type="button" class="btn btn-outline btn-sm" id="fastForwardAllBtn" onclick="StaffOrdersPage.fastForward()" title="Giả lập hết thời gian chờ 5 phút để kiểm thử">⏩ Tua nhanh +5p</button>
+            <button type="button" class="btn btn-accent btn-sm" onclick="StaffOrdersPage.openAssignModal()">Gán Bàn / Số chuông</button>
+            <a href="../customer/tables.html" class="btn btn-outline btn-sm">Xem sơ đồ 46 bàn</a>
           </div>
         </div>
 
@@ -40,9 +41,12 @@
             <button type="button" class="chip" data-status="Chờ xác nhận">Chờ xác nhận</button>
             <button type="button" class="chip" data-status="Đang chế biến">Đang chế biến</button>
             <button type="button" class="chip" data-status="Đã xong">Đã xong / Báo chuông</button>
+            <button type="button" class="chip" data-status="Đã hủy">Đã hủy</button>
           </div>
 
-          <div id="ordersQueueGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:18px;"></div>
+          <div id="overdueOrdersBanner" class="alert alert-danger mb-4 hidden"></div>
+
+          <div id="ordersQueueGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap:18px;"></div>
         </section>
 
         <section id="staffCounterView" class="hidden">
@@ -51,7 +55,7 @@
               <div class="card-header">
                 <div>
                   <h2 class="card-title">Thông tin đơn tại quầy</h2>
-                  <p class="card-subtitle">Ghi nhận gọi món và gán bàn/chuông ngay (UC06 &lt;&lt;include&gt;&gt; UC06.1).</p>
+                  <p class="card-subtitle">Ghi nhận gọi món và gán bàn/chuông ngay.</p>
                 </div>
               </div>
 
@@ -97,7 +101,7 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">Chọn nhanh từ thực đơn (UC04)</h2>
+                  <h2 class="card-title">Chọn nhanh từ thực đơn</h2>
                   <p class="card-subtitle">Nhấn vào món để thêm nhanh vào phiếu gọi món tại quầy.</p>
                 </div>
               </div>
@@ -113,7 +117,7 @@
     <div class="modal-dialog modal-dialog--lg">
       <div class="modal-header">
         <div>
-          <span class="badge badge-accent mb-1">UC06.1 • Gán bàn / Số chuông</span>
+          <span class="badge badge-accent mb-1"> • Gán bàn / Số chuông</span>
           <h3 class="modal-title">Gán bàn ăn hoặc chuông báo rung điện tử</h3>
         </div>
         <button type="button" class="modal-close" onclick="StaffOrdersPage.closeAssignModal()">&times;</button>

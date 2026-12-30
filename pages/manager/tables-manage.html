@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cập nhật sơ đồ bàn — Quản lý JollyPOS</title>
+  <title>Cập nhật sơ đồ bàn — Quản lý Jollibee</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -28,16 +28,15 @@
         <section class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Sơ đồ bàn ăn nhà hàng (UC10)</h2>
-              <p class="card-subtitle">Nhấn vào bất kỳ bàn nào để chỉnh sửa tên, khu vực, sức chứa hoặc khóa tạm ngưng sử dụng.</p>
+              <h2 class="card-title">Sơ đồ bàn ăn nhà hàng</h2>
+              <p class="card-subtitle">Kéo bàn để đổi vị trí trên sơ đồ; nhấn vào bàn để chỉnh sửa tên, khu vực, sức chứa hoặc trạng thái.</p>
             </div>
             <button type="button" class="btn btn-primary" onclick="ManagerTablesPage.openModal()">+ Thêm bàn mới</button>
           </div>
 
           <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
             <div class="tabs" id="mgrFloorTabs">
-              <button type="button" class="tab-btn active" data-floor="all">Tất cả bàn</button>
-              <button type="button" class="tab-btn" data-floor="Tầng 1">Tầng 1</button>
+              <button type="button" class="tab-btn active" data-floor="Tầng 1">Tầng 1</button>
               <button type="button" class="tab-btn" data-floor="Tầng 2">Tầng 2</button>
             </div>
             <div class="flex gap-3 text-secondary" style="font-size:12.5px; font-weight:700;">
@@ -47,7 +46,10 @@
             </div>
           </div>
 
-          <div class="floor-grid" id="mgrTablesGrid"></div>
+          <div class="table-map-layout table-map-layout--manager">
+            <div id="mgrTablesGrid" class="table-map-canvas"></div>
+            <aside id="managerTableDetails" class="table-map-details"></aside>
+          </div>
         </section>
       </main>
     </div>
@@ -57,7 +59,7 @@
     <div class="modal-dialog">
       <div class="modal-header">
         <div>
-          <span class="badge badge-brand mb-1">UC10 • Lớp BanAn</span>
+          <span class="badge badge-brand mb-1"> • Lớp BanAn</span>
           <h3 class="modal-title" id="tableModalTitle">Thêm bàn ăn mới</h3>
         </div>
         <button type="button" class="modal-close" onclick="ManagerTablesPage.closeModal()">&times;</button>
@@ -112,6 +114,7 @@
   <script src="../../assets/js/core/artwork.js"></script>
   <script src="../../assets/js/core/store.js"></script>
   <script src="../../assets/js/ui/components.js"></script>
+  <script src="../../assets/js/ui/floor-plan.js"></script>
   <script src="../../assets/js/services/auth.service.js"></script>
   <script src="../../assets/js/services/admin.service.js"></script>
   <script src="../../assets/js/ui/shell.js"></script>

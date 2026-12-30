@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Báo cáo doanh thu — Quản lý JollyPOS</title>
+  <title>Báo cáo doanh thu — Quản lý Jollibee</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -54,7 +54,11 @@
               </div>
               <span class="badge badge-brand" id="reportCodeBadge">BC-ALL</span>
             </div>
-            <div class="chart-bars" id="dailyRevenueChart"></div>
+            <div class="revenue-chart-legend" aria-label="Chú giải biểu đồ">
+              <span><i class="revenue-legend-mark revenue-legend-mark--bar"></i>Doanh thu</span>
+              <span><i class="revenue-legend-mark revenue-legend-mark--line"></i>Số hóa đơn</span>
+            </div>
+            <div class="revenue-chart" id="dailyRevenueChart"></div>
           </section>
 
           <section class="card">
@@ -93,6 +97,16 @@
           </div>
         </section>
       </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="invoiceDetailModal" role="dialog" aria-modal="true" aria-labelledby="invoiceDetailTitle">
+    <div class="modal-dialog modal-dialog--lg">
+      <div class="modal-header">
+        <h2 class="modal-title" id="invoiceDetailTitle">Chi tiết hóa đơn</h2>
+        <button type="button" class="modal-close" aria-label="Đóng" onclick="ManagerDashboardPage.closeInvoice()">&times;</button>
+      </div>
+      <div id="invoiceDetailContent"></div>
     </div>
   </div>
 

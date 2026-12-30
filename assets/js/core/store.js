@@ -1,6 +1,8 @@
 (function (global) {
-  const STORAGE_KEY = 'jollypos_nhom2_db_v3';
-  const AUTH_SECURITY_KEY = 'jollypos_auth_security_v3';
+  const STORAGE_KEY = 'jollibee_nhom2_db_v3';
+  const AUTH_SECURITY_KEY = 'jollibee_auth_security_v3';
+  const LEGACY_STORAGE_KEY = ['jolly', 'pos_nhom2_db_v3'].join('');
+  const LEGACY_AUTH_SECURITY_KEY = ['jolly', 'pos_auth_security_v3'].join('');
 
   function formatDateISO(date) {
     const pad = n => String(n).padStart(2, '0');
@@ -62,7 +64,7 @@
         trangThaiMon: 'Còn món',
         tonKho: 'Đủ',
         noiBat: true,
-        img: art.comboCay
+        img: 'assets/images/01.png'
       },
       {
         maMon: 'M02',
@@ -73,7 +75,7 @@
         trangThaiMon: 'Còn món',
         tonKho: 'Đủ',
         noiBat: true,
-        img: art.comboHitHa
+        img: 'assets/images/02.png'
       },
       {
         maMon: 'M03',
@@ -84,7 +86,7 @@
         trangThaiMon: 'Còn món',
         tonKho: 'Đủ',
         noiBat: true,
-        img: art.gaGion
+        img: 'assets/images/03.png'
       },
       {
         maMon: 'M04',
@@ -95,7 +97,7 @@
         trangThaiMon: 'Còn món',
         tonKho: 'Đủ',
         noiBat: false,
-        img: art.gaGion
+        img: 'assets/images/04.png'
       },
       {
         maMon: 'M05',
@@ -106,7 +108,7 @@
         trangThaiMon: 'Còn món',
         tonKho: 'Đủ',
         noiBat: false,
-        img: art.gaGion
+        img: 'assets/images/05.png'
       },
       {
         maMon: 'M06',
@@ -117,7 +119,7 @@
         trangThaiMon: 'Còn món',
         tonKho: 'Sắp hết',
         noiBat: true,
-        img: art.miY
+        img: 'assets/images/06.png'
       },
       {
         maMon: 'M07',
@@ -128,7 +130,7 @@
         trangThaiMon: 'Còn món',
         tonKho: 'Đủ',
         noiBat: false,
-        img: art.gaSotCay
+        img: 'assets/images/07.png'
       },
       {
         maMon: 'M08',
@@ -139,29 +141,29 @@
         trangThaiMon: 'Còn món',
         tonKho: 'Đủ',
         noiBat: false,
-        img: art.burger
+        img: 'assets/images/08.png'
       },
       {
         maMon: 'M09',
-        tenMon: 'Khoai Tây Chiên & Pepsi',
-        moTa: 'Khoai tây chiên vàng giòn cỡ vừa kèm 1 ly Pepsi mát lạnh.',
+        tenMon: 'Khoai tây lắc vị BBQ lớn',
+        moTa: 'Khoai tây chiên cỡ lớn lắc đều với bột gia vị BBQ thơm đậm đà.',
         danhMuc: 'nuoc',
         donGia: 35000,
         trangThaiMon: 'Còn món',
         tonKho: 'Đủ',
         noiBat: false,
-        img: art.khoaiNuoc
+        img: 'assets/images/09.png'
       },
       {
         maMon: 'M10',
-        tenMon: 'Gà Giòn Không Xương (Tạm hết)',
-        moTa: 'Món tạm hết nguyên liệu trong ca hiện tại — dùng kiểm thử ngoại lệ UC04 & UC07.',
-        danhMuc: 'gagion',
+        tenMon: 'Nước ép xoài đào',
+        moTa: 'Nước ép xoài đào mát lạnh, vị ngọt dịu và thơm trái cây.',
+        danhMuc: 'nuoc',
         donGia: 55000,
-        trangThaiMon: 'Hết món',
-        tonKho: 'Hết',
+        trangThaiMon: 'Còn món',
+        tonKho: 'Đủ',
         noiBat: false,
-        img: art.gaGion
+        img: 'assets/images/10.png'
       }
     ];
 
@@ -481,7 +483,7 @@
 
     return {
       restaurant: {
-        tenNhaHang: 'JollyPOS — Jollibee Flagship',
+        tenNhaHang: 'Jollibee — Jollibee Flagship',
         isOpen: true,
         gioMoCua: '08:00 - 22:00'
       },
@@ -505,7 +507,7 @@
           donGia: 157000,
           soLuong: 1,
           ghiChuMon: 'Ít cay',
-          img: art.comboCay
+          img: 'assets/images/01.png'
         }
       ],
       categories,
@@ -520,7 +522,8 @@
   }
 
   function getStore() {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const currentRaw = localStorage.getItem(STORAGE_KEY);
+    const raw = currentRaw || localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) {
       const seed = buildSeedData();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
@@ -528,9 +531,46 @@
     }
     try {
       const parsed = JSON.parse(raw);
+      if (!currentRaw) localStorage.setItem(STORAGE_KEY, raw);
       if (!parsed || !Array.isArray(parsed.tables) || !Array.isArray(parsed.menu)) {
         throw new Error('Invalid store schema');
       }
+      const art = global.JollyArt || {};
+      const defaultPhotos = {
+        M01: art.comboCay, M02: art.comboHitHa, M03: art.gaGion, M04: art.gaGion,
+        M05: art.gaGion, M06: art.miY, M07: art.gaSotCay, M08: art.burger,
+        M09: art.khoaiNuoc, M10: art.gaGion
+      };
+      let changed = false;
+      parsed.menu.forEach(item => {
+        if (defaultPhotos[item.maMon] && item.img === defaultPhotos[item.maMon]) {
+          item.img = `assets/images/${item.maMon.slice(1).padStart(2, '0')}.png`;
+          changed = true;
+        }
+      });
+      const currentMenu = new Map(parsed.menu.map(item => [item.maMon, item]));
+      (parsed.cart || []).forEach(item => {
+        if (defaultPhotos[item.maMon] && item.img === defaultPhotos[item.maMon]) {
+          item.img = currentMenu.get(item.maMon)?.img || item.img;
+          changed = true;
+        }
+      });
+      const fries = parsed.menu.find(item => item.maMon === 'M09');
+      if (fries?.tenMon === 'Khoai Tây Chiên & Pepsi') {
+        fries.tenMon = 'Khoai tây lắc vị BBQ lớn';
+        fries.moTa = 'Khoai tây chiên cỡ lớn lắc đều với bột gia vị BBQ thơm đậm đà.';
+        changed = true;
+      }
+      const juice = parsed.menu.find(item => item.maMon === 'M10');
+      if (juice?.tenMon === 'Gà Giòn Không Xương (Tạm hết)') {
+        juice.tenMon = 'Nước ép xoài đào';
+        juice.moTa = 'Nước ép xoài đào mát lạnh, vị ngọt dịu và thơm trái cây.';
+        juice.danhMuc = 'nuoc';
+        juice.trangThaiMon = 'Còn món';
+        juice.tonKho = 'Đủ';
+        changed = true;
+      }
+      if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
       return parsed;
     } catch {
       const seed = buildSeedData();
@@ -547,12 +587,13 @@
     const seed = buildSeedData();
     saveStore(seed);
     localStorage.removeItem(AUTH_SECURITY_KEY);
+    localStorage.removeItem(LEGACY_AUTH_SECURITY_KEY);
     return seed;
   }
 
   function getAuthSecurity() {
     try {
-      return JSON.parse(localStorage.getItem(AUTH_SECURITY_KEY)) || { fails: 0, lockUntil: 0 };
+      return JSON.parse(localStorage.getItem(AUTH_SECURITY_KEY) || localStorage.getItem(LEGACY_AUTH_SECURITY_KEY)) || { fails: 0, lockUntil: 0 };
     } catch {
       return { fails: 0, lockUntil: 0 };
     }

@@ -28,12 +28,22 @@
     const db = global.JollyStore.getStore();
 
     const groups = [
-      { key: 'auth', title: 'Xác thực (UC01 – UC02.1)' },
-      { key: 'customer', title: 'Khách hàng (UC03 – UC05.1)' },
-      { key: 'staff', title: 'Nhân viên phục vụ (UC06 – UC07)' },
-      { key: 'cashier', title: 'Nhân viên thu ngân (UC08 – UC08.2)' },
-      { key: 'manager', title: 'Quản lý nhà hàng (UC09 – UC12)' }
+      { key: 'auth', title: 'Xác thực –' },
+      { key: 'customer', title: 'Khách hàng –' },
+      { key: 'staff', title: 'Nhân viên phục vụ –' },
+      { key: 'cashier', title: 'Nhân viên thu ngân –' },
+      { key: 'manager', title: 'Quản lý nhà hàng –' }
     ];
+
+    const groupForRole = {
+      KhachHang: 'customer',
+      NhanVienPhucVu: 'staff',
+      NhanVienThuNgan: 'cashier',
+      QuanLy: 'manager'
+    };
+    const visibleGroups = db.currentUser
+      ? groups.filter(group => group.key === groupForRole[db.currentUser.vaiTro])
+      : groups;
 
     panel.innerHTML = `
       <div class="drawer-header">
@@ -47,7 +57,7 @@
         <div class="mb-5">
           <div class="form-label">Chuyển nhanh tài khoản vai trò</div>
           <div class="demo-accounts-grid">
-            ${Object.values(ROLES).map(r => {
+            ${Object.values(ROLES).filter(r => !db.currentUser || r.code === db.currentUser.vaiTro).map(r => {
               const active = db.currentUser?.vaiTro === r.code;
               return `
                 <button type="button" class="demo-acct-btn" style="${active ? 'border-color:var(--brand-primary); background:var(--brand-primary-soft);' : ''}"
@@ -60,7 +70,7 @@
           </div>
         </div>
 
-        ${groups.map(g => `
+        ${visibleGroups.map(g => `
           <div class="mb-4">
             <div class="form-label">${escapeHTML(g.title)}</div>
             <div class="flex-col gap-2">
@@ -96,11 +106,31 @@
   }
 
   function switchRoleAndGo(roleCode) {
-    const user = global.AuthService.quickSwitchRole(roleCode);
     const roleMeta = global.JollyConfig.ROLES[roleCode];
-    if (user && roleMeta) {
+    if (!roleMeta) return;
+    const db = global.JollyStore.getStore();
+    if (db.currentUser?.vaiTro === roleCode) {
       window.location.href = global.JollyConfig.resolveUrl(roleMeta.home);
+      return;
     }
+    global.AuthService.dangXuat();
+    window.location.href = `${global.JollyConfig.resolveUrl('pages/auth/login.html')}?role=${encodeURIComponent(roleCode)}`;
+  }
+
+  function requireRole(roleCode) {
+    const allowedRoles = Array.isArray(roleCode) ? roleCode : [roleCode];
+    const db = global.JollyStore.getStore();
+    const user = db.currentUser;
+    if (!user) {
+      window.location.replace(global.JollyConfig.resolveUrl(`pages/auth/login.html?role=${encodeURIComponent(allowedRoles[0])}`));
+      return false;
+    }
+    if (!allowedRoles.includes(user.vaiTro)) {
+      const roleMeta = global.JollyConfig.ROLES[user.vaiTro];
+      if (roleMeta) window.location.replace(global.JollyConfig.resolveUrl(roleMeta.home));
+      return false;
+    }
+    return true;
   }
 
   function resetDemoData() {
@@ -113,7 +143,7 @@
     global.AuthService.dangXuat();
     global.JollyUtils.showToast('Đã đăng xuất khỏi phiên làm việc.', 'default');
     setTimeout(() => {
-      window.location.href = global.JollyConfig.resolveUrl('pages/auth/login.html');
+      window.location.href = global.JollyConfig.resolveUrl('index.html');
     }, 350);
   }
 
@@ -127,26 +157,43 @@
     const cartCount = db.cart.reduce((s, c) => s + c.soLuong, 0);
     const roleMeta = user ? ROLES[user.vaiTro] : null;
 
+    if (activeNav === 'menu' && !requireRole('KhachHang')) return;
+    if (activeNav === 'tables' && !requireRole(['KhachHang', 'NhanVienPhucVu'])) {
+      return;
+    }
+
+    const roleLinks = {
+      KhachHang: [
+        ['menu', 'pages/customer/menu.html', 'Thực đơn & Gọi món'],
+        ['tables', 'pages/customer/tables.html', 'Sơ đồ 46 bàn']
+      ],
+      NhanVienPhucVu: [['staff', 'pages/staff/orders.html', 'Điều phối phục vụ']],
+      NhanVienThuNgan: [['cashier', 'pages/cashier/billing.html', 'Thu ngân']],
+      QuanLy: [
+        ['manager', 'pages/manager/dashboard.html', 'Tổng quan quản lý'],
+        ['manager-menu', 'pages/manager/menu-manage.html', 'Thực đơn'],
+        ['manager-tables', 'pages/manager/tables-manage.html', 'Sơ đồ bàn'],
+        ['manager-staff', 'pages/manager/staff-manage.html', 'Nhân sự']
+      ]
+    };
+    const visibleRoleLinks = user ? (roleLinks[user.vaiTro] || []) : [];
+
     mount.innerHTML = `
       <header class="site-header no-print">
         <div class="container site-header__inner">
           <a href="${resolveUrl('index.html')}" class="brand-mark">
             <div class="brand-mark__badge">
-              <img src="${global.JollyArt.brandMark}" width="36" height="36" alt="JollyPOS">
+              <img src="${global.JollyArt.brandMark}" width="36" height="36" alt="Jollibee">
             </div>
             <div>
-              <span>JollyPOS</span>
+              <span>Jollibee</span>
               <span class="brand-mark__sub">Hệ thống Quản lý Nhà hàng</span>
             </div>
           </a>
 
           <nav class="top-nav" aria-label="Điều hướng chính">
             <a href="${resolveUrl('index.html')}" class="top-nav__link ${activeNav === 'home' ? 'active' : ''}">Tổng quan</a>
-            <a href="${resolveUrl('pages/customer/menu.html')}" class="top-nav__link ${activeNav === 'menu' ? 'active' : ''}">Thực đơn &amp; Gọi món</a>
-            <a href="${resolveUrl('pages/customer/tables.html')}" class="top-nav__link ${activeNav === 'tables' ? 'active' : ''}">Sơ đồ 46 bàn</a>
-            <a href="${resolveUrl('pages/staff/orders.html')}" class="top-nav__link ${activeNav === 'staff' ? 'active' : ''}">Phục vụ</a>
-            <a href="${resolveUrl('pages/cashier/billing.html')}" class="top-nav__link ${activeNav === 'cashier' ? 'active' : ''}">Thu ngân</a>
-            <a href="${resolveUrl('pages/manager/dashboard.html')}" class="top-nav__link ${activeNav === 'manager' ? 'active' : ''}">Quản lý</a>
+            ${visibleRoleLinks.map(([key, path, label]) => `<a href="${resolveUrl(path)}" class="top-nav__link ${activeNav === key ? 'active' : ''}">${label}</a>`).join('')}
           </nav>
 
           <div class="header-actions">
@@ -164,7 +211,7 @@
                 ${ICONS.logout}
               </button>
             ` : `
-              <a href="${resolveUrl('pages/auth/login.html')}" class="btn btn-primary btn-sm">Đăng nhập</a>
+            <a href="${resolveUrl('pages/auth/login.html')}" class="btn btn-primary btn-sm">Đăng nhập để tiếp tục</a>
             `}
           </div>
         </div>
@@ -172,7 +219,7 @@
     `;
 
     let bottomNav = document.getElementById('mobileBottomNav');
-    if (document.body.classList.contains('has-bottom-nav')) {
+    if (document.body.classList.contains('has-bottom-nav') && user?.vaiTro === 'KhachHang') {
       if (!bottomNav) {
         bottomNav = document.createElement('nav');
         bottomNav.id = 'mobileBottomNav';
@@ -201,14 +248,19 @@
     const topbarMount = document.getElementById('workspaceTopbar');
     if (!sidebarMount || !topbarMount) return;
 
+    const requiredRole = activeKey.startsWith('staff-') ? 'NhanVienPhucVu'
+      : activeKey.startsWith('cashier-') ? 'NhanVienThuNgan'
+      : activeKey.startsWith('manager-') ? 'QuanLy' : null;
+    if (requiredRole && !requireRole(requiredRole)) return;
+
     const db = global.JollyStore.getStore();
     const { resolveUrl, ROLES } = global.JollyConfig;
     const { escapeHTML, ICONS } = global.JollyUtils;
     const user = db.currentUser;
     const roleMeta = user ? ROLES[user.vaiTro] : null;
 
-    const pendingOrders = db.orders.filter(o => o.trangThai !== 'Hoàn tất').length;
-    const unpaidBills = db.orders.filter(o => o.hoaDon.trangThai !== 'Đã thanh toán').length;
+    const pendingOrders = db.orders.filter(o => o.trangThai !== 'Hoàn tất' && o.trangThai !== 'Đã hủy').length;
+    const unpaidBills = db.orders.filter(o => o.trangThai !== 'Đã hủy' && o.hoaDon.trangThai !== 'Đã thanh toán').length;
 
     let scrim = document.getElementById('sidebarScrim');
     if (!scrim) {
@@ -222,59 +274,49 @@
     sidebarMount.innerHTML = `
       <a href="${resolveUrl('index.html')}" class="brand-mark">
         <div class="brand-mark__badge">
-          <img src="${global.JollyArt.brandMark}" width="36" height="36" alt="JollyPOS">
+          <img src="${global.JollyArt.brandMark}" width="36" height="36" alt="Jollibee">
         </div>
         <div>
-          <span>JollyPOS</span>
+          <span>Jollibee</span>
           <span class="brand-mark__sub">POS &amp; Quản trị</span>
         </div>
       </a>
 
-      <div class="sidebar-section">Vận hành tại quán</div>
-      <nav class="sidebar-nav">
-        <a href="${resolveUrl('pages/staff/orders.html')}" class="sidebar-link ${activeKey === 'staff-orders' ? 'active' : ''}">
-          ${ICONS.clipboard}
-          <span>Điều phối &amp; Phục vụ</span>
-          ${pendingOrders ? `<span class="sidebar-link__tag">${pendingOrders}</span>` : ''}
-        </a>
-        <a href="${resolveUrl('pages/cashier/billing.html')}" class="sidebar-link ${activeKey === 'cashier-billing' ? 'active' : ''}">
-          ${ICONS.receipt}
-          <span>Thu ngân &amp; Hóa đơn</span>
-          ${unpaidBills ? `<span class="sidebar-link__tag">${unpaidBills}</span>` : ''}
-        </a>
-      </nav>
+      ${user.vaiTro === 'NhanVienPhucVu' ? `
+        <div class="sidebar-section">Phục vụ</div>
+        <nav class="sidebar-nav">
+          <a href="${resolveUrl('pages/staff/orders.html')}" class="sidebar-link ${activeKey === 'staff-orders' ? 'active' : ''}">
+            ${ICONS.clipboard}<span>Điều phối &amp; Phục vụ</span>
+            ${pendingOrders ? `<span class="sidebar-link__tag">${pendingOrders}</span>` : ''}
+          </a>
+          <a href="${resolveUrl('pages/customer/tables.html')}" class="sidebar-link ${activeKey === 'staff-tables' ? 'active' : ''}">
+            ${ICONS.grid}<span>Xem bàn</span>
+          </a>
+        </nav>
+      ` : ''}
 
-      <div class="sidebar-section">Quản trị hệ thống</div>
-      <nav class="sidebar-nav">
-        <a href="${resolveUrl('pages/manager/dashboard.html')}" class="sidebar-link ${activeKey === 'manager-dashboard' ? 'active' : ''}">
-          ${ICONS.chart}
-          <span>Báo cáo doanh thu</span>
-        </a>
-        <a href="${resolveUrl('pages/manager/menu-manage.html')}" class="sidebar-link ${activeKey === 'manager-menu' ? 'active' : ''}">
-          ${ICONS.utensils}
-          <span>Quản lý thực đơn</span>
-        </a>
-        <a href="${resolveUrl('pages/manager/tables-manage.html')}" class="sidebar-link ${activeKey === 'manager-tables' ? 'active' : ''}">
-          ${ICONS.grid}
-          <span>Sơ đồ 46 bàn</span>
-        </a>
-        <a href="${resolveUrl('pages/manager/staff-manage.html')}" class="sidebar-link ${activeKey === 'manager-staff' ? 'active' : ''}">
-          ${ICONS.users}
-          <span>Hồ sơ nhân viên</span>
-        </a>
-      </nav>
+      ${user.vaiTro === 'NhanVienThuNgan' ? `
+        <div class="sidebar-section">Thu ngân</div>
+        <nav class="sidebar-nav">
+          <a href="${resolveUrl('pages/cashier/billing.html')}" class="sidebar-link ${activeKey === 'cashier-billing' ? 'active' : ''}">
+            ${ICONS.receipt}<span>Thu ngân &amp; Hóa đơn</span>
+            ${unpaidBills ? `<span class="sidebar-link__tag">${unpaidBills}</span>` : ''}
+          </a>
+          <a href="${resolveUrl('pages/customer/tables.html')}" class="sidebar-link ${activeKey === 'cashier-tables' ? 'active' : ''}">
+            ${ICONS.grid}<span>Xem bàn</span>
+          </a>
+        </nav>
+      ` : ''}
 
-      <div class="sidebar-section">Cổng khách hàng</div>
-      <nav class="sidebar-nav">
-        <a href="${resolveUrl('pages/customer/menu.html')}" class="sidebar-link">
-          ${ICONS.bag}
-          <span>Giao diện gọi món</span>
-        </a>
-        <a href="${resolveUrl('pages/customer/tables.html')}" class="sidebar-link">
-          ${ICONS.grid}
-          <span>Xem bàn (Khách)</span>
-        </a>
-      </nav>
+      ${user.vaiTro === 'QuanLy' ? `
+        <div class="sidebar-section">Quản lý nhà hàng</div>
+        <nav class="sidebar-nav">
+          <a href="${resolveUrl('pages/manager/dashboard.html')}" class="sidebar-link ${activeKey === 'manager-dashboard' ? 'active' : ''}">${ICONS.chart}<span>Báo cáo doanh thu</span></a>
+          <a href="${resolveUrl('pages/manager/menu-manage.html')}" class="sidebar-link ${activeKey === 'manager-menu' ? 'active' : ''}">${ICONS.utensils}<span>Quản lý thực đơn</span></a>
+          <a href="${resolveUrl('pages/manager/tables-manage.html')}" class="sidebar-link ${activeKey === 'manager-tables' ? 'active' : ''}">${ICONS.grid}<span>Sơ đồ 46 bàn</span></a>
+          <a href="${resolveUrl('pages/manager/staff-manage.html')}" class="sidebar-link ${activeKey === 'manager-staff' ? 'active' : ''}">${ICONS.users}<span>Hồ sơ nhân viên</span></a>
+        </nav>
+      ` : ''}
 
       <div class="sidebar-footer">
         <div class="sidebar-user">

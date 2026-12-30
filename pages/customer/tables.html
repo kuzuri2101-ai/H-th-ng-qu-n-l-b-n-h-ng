@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Xem tình trạng 46 bàn ăn — JollyPOS</title>
+  <title>Xem tình trạng 46 bàn ăn — Jollibee</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -22,7 +22,7 @@
     <section class="card card-elevated mb-5">
       <div class="card-header" style="margin-bottom:14px;">
         <div>
-          <span class="badge badge-info mb-2">UC03 • Xem tình trạng bàn</span>
+          <span class="badge badge-info mb-2"> • Xem tình trạng bàn</span>
           <h1 style="font-size:var(--text-2xl); font-weight:900; letter-spacing:-0.025em;">Sơ đồ 46 bàn ăn (Tầng 1 &amp; Tầng 2)</h1>
           <p class="card-subtitle">Kiểm tra bàn trống theo thời gian thực để chọn chỗ ngồi hoặc chuyển sang mua mang về nếu quán đông.</p>
         </div>
@@ -43,8 +43,7 @@
     <section class="card">
       <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
         <div class="tabs" id="floorTabs">
-          <button type="button" class="tab-btn active" data-floor="all">Tất cả (46)</button>
-          <button type="button" class="tab-btn" data-floor="Tầng 1">Tầng 1 (B01–B24)</button>
+          <button type="button" class="tab-btn active" data-floor="Tầng 1">Tầng 1 (B01–B24)</button>
           <button type="button" class="tab-btn" data-floor="Tầng 2">Tầng 2 (B25–B46)</button>
         </div>
 
@@ -58,7 +57,10 @@
 
       <div id="selectedTableActionBar" class="alert alert-success mb-4 hidden" style="justify-content:space-between; align-items:center; flex-wrap:wrap;"></div>
 
-      <div class="floor-grid" id="customerFloorGrid"></div>
+      <div class="table-map-layout">
+        <div id="customerFloorGrid" class="table-map-canvas"></div>
+        <aside id="customerTableDetails" class="table-map-details"></aside>
+      </div>
     </section>
   </main>
 
@@ -66,6 +68,7 @@
   <script src="../../assets/js/core/artwork.js"></script>
   <script src="../../assets/js/core/store.js"></script>
   <script src="../../assets/js/ui/components.js"></script>
+  <script src="../../assets/js/ui/floor-plan.js"></script>
   <script src="../../assets/js/services/auth.service.js"></script>
   <script src="../../assets/js/services/order.service.js"></script>
   <script src="../../assets/js/services/admin.service.js"></script>

@@ -18,7 +18,7 @@
     const price = Number(donGia);
 
     if (!cleanName || Number.isNaN(price) || price <= 0) {
-      return { ok: false, code: 'A1', message: 'Dữ liệu không hợp lệ: tên món không được trống và đơn giá phải lớn hơn 0 (UC09 - A1).' };
+      return { ok: false, code: 'A1', message: 'Dữ liệu không hợp lệ: tên món không được trống và đơn giá phải lớn hơn 0 - A1).' };
     }
 
     const db = global.JollyStore.getStore();
@@ -26,7 +26,7 @@
       m => m.tenMon.toLowerCase() === cleanName.toLowerCase() && m.maMon !== editMaMon
     );
     if (duplicateName) {
-      return { ok: false, code: 'A1', message: `Trùng tên món "${cleanName}" trong thực đơn (UC09 - A1).` };
+      return { ok: false, code: 'A1', message: `Trùng tên món "${cleanName}" trong thực đơn - A1).` };
     }
 
     const stock = tonKho || 'Đủ';
@@ -46,7 +46,7 @@
     } else {
       const code = cleanCode || `M${String(db.menu.length + 1).padStart(2, '0')}`;
       if (db.menu.some(m => m.maMon === code)) {
-        return { ok: false, code: 'A1', message: `Mã món "${code}" đã tồn tại (UC09 - A1).` };
+        return { ok: false, code: 'A1', message: `Mã món "${code}" đã tồn tại - A1).` };
       }
       db.menu.push({
         maMon: code,
@@ -93,11 +93,11 @@
       isOpen: db.restaurant.isOpen,
       message: db.restaurant.isOpen
         ? 'Nhà hàng đã chuyển sang trạng thái ĐANG MỞ CỬA.'
-        : 'Nhà hàng đã chuyển sang trạng thái CHƯA MỞ CỬA (hiển thị trên UC03).'
+        : 'Nhà hàng đã chuyển sang trạng thái CHƯA MỞ CỬA (hiển thị trên.'
     };
   }
 
-  function luuBanAn({ editMaBan, maBan, khuVuc, sucChua, trangThaiBan }) {
+  function luuBanAn({ editMaBan, maBan, khuVuc, sucChua, trangThaiBan, viTri }) {
     const code = (maBan || '').trim().toUpperCase();
     const area = (khuVuc || '').trim() || 'Tầng 1';
     const cap = Number(sucChua);
@@ -108,19 +108,20 @@
     const db = global.JollyStore.getStore();
     const dup = db.tables.some(t => t.maBan === code && t.maBan !== editMaBan);
     if (dup) {
-      return { ok: false, code: 'A1', message: `Trùng mã bàn "${code}" trong sơ đồ (UC10 - A1).` };
+      return { ok: false, code: 'A1', message: `Trùng mã bàn "${code}" trong sơ đồ - A1).` };
     }
 
     if (editMaBan) {
       const tbl = db.tables.find(t => t.maBan === editMaBan);
       if (!tbl) return { ok: false, message: 'Không tìm thấy bàn ăn.' };
       if (tbl.trangThaiBan === 'Đang phục vụ' && trangThaiBan === 'Ngừng sử dụng') {
-        return { ok: false, code: 'A1', message: `Bàn ${editMaBan} đang có khách ngồi! Không thể khóa cho đến khi bàn trống (UC10 - A1).` };
+        return { ok: false, code: 'A1', message: `Bàn ${editMaBan} đang có khách ngồi! Không thể khóa cho đến khi bàn trống - A1).` };
       }
       tbl.maBan = code;
       tbl.tenBan = `Bàn ${code.replace(/^B/, '')}`;
       tbl.khuVuc = area;
       tbl.sucChua = cap;
+      if (viTri) tbl.viTri = viTri;
       if (tbl.trangThaiBan !== 'Đang phục vụ') {
         tbl.trangThaiBan = trangThaiBan || 'Trống';
       }
@@ -143,11 +144,22 @@
     const tbl = db.tables.find(t => t.maBan === maBan);
     if (!tbl) return { ok: false, message: 'Không tìm thấy bàn.' };
     if (tbl.trangThaiBan === 'Đang phục vụ') {
-      return { ok: false, code: 'A1', message: `Bàn ${maBan} đang có khách ngồi! Từ chối xóa cho đến khi bàn trống (UC10 - A1).` };
+      return { ok: false, code: 'A1', message: `Bàn ${maBan} đang có khách ngồi! Từ chối xóa cho đến khi bàn trống - A1).` };
     }
     db.tables = db.tables.filter(t => t.maBan !== maBan);
     global.JollyStore.saveStore(db);
     return { ok: true, message: `Đã xóa bàn ${maBan} khỏi sơ đồ.` };
+  }
+
+  function capNhatViTriBan(maBan, viTri) {
+    const db = global.JollyStore.getStore();
+    const tbl = db.tables.find(t => t.maBan === maBan);
+    const x = Math.round(Number(viTri?.x));
+    const y = Math.round(Number(viTri?.y));
+    if (!tbl || !Number.isFinite(x) || !Number.isFinite(y)) return { ok: false };
+    tbl.viTri = { x, y };
+    global.JollyStore.saveStore(db);
+    return { ok: true };
   }
 
   function luuNhanVien({ editId, maNhanVien, hoTen, tenDangNhap, soDienThoai, vaiTro, caLamViec, luong }) {
@@ -158,7 +170,7 @@
     const salary = Number(luong);
 
     if (!cleanName || !cleanUser || !cleanPhone) {
-      return { ok: false, code: 'A1', message: 'Thiếu thông tin bắt buộc: họ tên, tên đăng nhập và số điện thoại (UC11 - A1).' };
+      return { ok: false, code: 'A1', message: 'Thiếu thông tin bắt buộc: họ tên, tên đăng nhập và số điện thoại - A1).' };
     }
     if (Number.isNaN(salary) || salary < 0) {
       return { ok: false, code: 'A1', message: 'Mức lương không hợp lệ.' };
@@ -166,10 +178,10 @@
 
     const db = global.JollyStore.getStore();
     if (db.users.some(u => u.tenDangNhap.toLowerCase() === cleanUser && u.maNguoiDung !== editId)) {
-      return { ok: false, code: 'A1', message: `Trùng tên đăng nhập "${cleanUser}" (UC11 - A1).` };
+      return { ok: false, code: 'A1', message: `Trùng tên đăng nhập "${cleanUser}" - A1).` };
     }
     if (cleanCode && db.users.some(u => u.maNhanVien === cleanCode && u.maNguoiDung !== editId)) {
-      return { ok: false, code: 'A1', message: `Trùng mã nhân viên "${cleanCode}" (UC11 - A1).` };
+      return { ok: false, code: 'A1', message: `Trùng mã nhân viên "${cleanCode}" - A1).` };
     }
 
     if (editId) {
@@ -215,12 +227,26 @@
     return { ok: true, message: `Tài khoản "${target.tenDangNhap}" đã chuyển sang trạng thái: ${target.trangThai}.` };
   }
 
+  function xoaNhanVien(maNguoiDung) {
+    const db = global.JollyStore.getStore();
+    const target = db.users.find(u => u.maNguoiDung === maNguoiDung);
+    if (!target || !target.maNhanVien || target.vaiTro === 'KhachHang') {
+      return { ok: false, message: 'Không tìm thấy nhân viên cần xóa.' };
+    }
+    if (db.currentUser && db.currentUser.maNguoiDung === maNguoiDung) {
+      return { ok: false, message: 'Không thể xóa tài khoản đang đăng nhập.' };
+    }
+    db.users = db.users.filter(u => u.maNguoiDung !== maNguoiDung);
+    global.JollyStore.saveStore(db);
+    return { ok: true, message: `Đã xóa nhân viên ${target.hoTen}.` };
+  }
+
   function tongHopBaoCaoDoanhThu({ from, to }) {
     if (from && to && from > to) {
       return {
         ok: false,
         code: 'A1',
-        message: 'Khoảng thời gian không hợp lệ: Ngày bắt đầu không được lớn hơn ngày kết thúc (UC12 - A1).'
+        message: 'Khoảng thời gian không hợp lệ: Ngày bắt đầu không được lớn hơn ngày kết thúc - A1).'
       };
     }
 
@@ -242,7 +268,9 @@
 
     paidOrders.forEach(o => {
       const day = (o.hoaDon.ngayLap || o.thoiGianTao).slice(0, 10);
-      byDay[day] = (byDay[day] || 0) + o.hoaDon.tongTienDaNhan;
+      if (!byDay[day]) byDay[day] = { revenue: 0, orders: 0 };
+      byDay[day].revenue += o.hoaDon.tongTienDaNhan;
+      byDay[day].orders += 1;
 
       (o.hoaDon.thanhToanLogs || []).forEach(log => {
         if (log.phuongThuc === 'Tiền mặt') tienMat += log.soTienXacNhan;
@@ -257,9 +285,20 @@
       });
     });
 
-    const dailySeries = Object.keys(byDay)
-      .sort()
-      .map(date => ({ date, revenue: byDay[date] }));
+    const knownDays = Object.keys(byDay).sort();
+    const seriesStart = from || knownDays[0] || '';
+    const seriesEnd = to || knownDays[knownDays.length - 1] || '';
+    const dailySeries = [];
+    if (seriesStart && seriesEnd) {
+      const cursor = new Date(`${seriesStart}T12:00:00`);
+      const endDate = new Date(`${seriesEnd}T12:00:00`);
+      while (cursor <= endDate) {
+        const date = global.JollyStore.formatDateISO(cursor);
+        const day = byDay[date] || { revenue: 0, orders: 0 };
+        dailySeries.push({ date, revenue: day.revenue, orders: day.orders });
+        cursor.setDate(cursor.getDate() + 1);
+      }
+    }
 
     const topDishes = Object.values(dishMap)
       .sort((a, b) => b.doanhThu - a.doanhThu)
@@ -290,8 +329,10 @@
     toggleTrangThaiQuan,
     luuBanAn,
     xoaBanAn,
+    capNhatViTriBan,
     luuNhanVien,
     toggleKhoaNhanVien,
+    xoaNhanVien,
     tongHopBaoCaoDoanhThu
   };
 })(window);

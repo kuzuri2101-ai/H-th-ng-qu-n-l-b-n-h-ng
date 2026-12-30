@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Thu ngân &amp; Thanh toán hóa đơn — JollyPOS</title>
+  <title>Thu ngân &amp; Thanh toán hóa đơn — Jollibee</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -29,7 +29,7 @@
             <div class="card-header" style="margin-bottom:12px;">
               <div>
                 <h2 class="card-title">Danh sách hóa đơn</h2>
-                <p class="card-subtitle">Tra cứu theo mã HĐ, mã đơn hoặc số bàn (UC08.1).</p>
+                <p class="card-subtitle">Tra cứu theo mã HĐ, mã đơn hoặc số bàn.</p>
               </div>
             </div>
 
@@ -54,11 +54,31 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="cashierConfirmModal" role="dialog" aria-modal="true" aria-labelledby="cashierConfirmTitle" aria-describedby="cashierConfirmMessage">
+    <div class="modal-dialog" style="max-width:440px;">
+      <div class="modal-header" style="align-items:center;">
+        <div class="flex items-center gap-3">
+          <span aria-hidden="true" style="display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--brand-accent-soft);color:var(--brand-accent-text);font-size:22px;font-weight:900;">!</span>
+          <div>
+            <span class="badge badge-brand mb-1">Jollibee · Thu ngân</span>
+            <h2 class="modal-title" id="cashierConfirmTitle">Xác nhận thao tác</h2>
+          </div>
+        </div>
+      </div>
+      <p id="cashierConfirmMessage" class="text-secondary" style="font-size:14px;line-height:1.65;margin:0 0 22px;"></p>
+      <div class="flex justify-between gap-2">
+        <button type="button" class="btn btn-outline" id="cashierConfirmCancel">Giữ lại</button>
+        <button type="button" class="btn btn-primary" id="cashierConfirmSubmit">Xác nhận xóa</button>
+      </div>
+    </div>
+  </div>
+
   <script src="../../assets/js/core/config.js"></script>
   <script src="../../assets/js/core/artwork.js"></script>
   <script src="../../assets/js/core/store.js"></script>
   <script src="../../assets/js/ui/components.js"></script>
   <script src="../../assets/js/services/auth.service.js"></script>
+  <script src="../../assets/js/services/order.service.js"></script>
   <script src="../../assets/js/services/billing.service.js"></script>
   <script src="../../assets/js/ui/shell.js"></script>
   <script src="../../assets/js/pages/cashier-billing.js"></script>

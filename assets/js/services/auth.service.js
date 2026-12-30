@@ -78,7 +78,7 @@
           ok: false,
           code: 'LOCKED',
           lockSec: Math.ceil(LOCK_DURATION_MS / 1000),
-          message: `Bạn đã nhập sai quá ${MAX_FAILS} lần quy định. Tạm khóa đăng nhập trong 30 giây (UC02.1 - Ngoại lệ A1).`
+          message: `Bạn đã nhập sai quá ${MAX_FAILS} lần quy định. Tạm khóa đăng nhập trong 30 giây - Ngoại lệ A1).`
         };
       }
       global.JollyStore.saveAuthSecurity({ fails, lockUntil: 0 });
@@ -95,7 +95,7 @@
       return {
         ok: false,
         code: 'ACCOUNT_LOCKED',
-        message: 'Tài khoản này đang bị Quản lý khóa quyền truy cập (UC02 - Ngoại lệ A1).'
+        message: 'Tài khoản này đang bị Quản lý khóa quyền truy cập - Ngoại lệ A1).'
       };
     }
 
@@ -120,19 +120,18 @@
     };
   }
 
-  function khoiPhucMatKhau(identifier, matKhauMoi) {
-    const key = (identifier || '').trim().toLowerCase();
+  function khoiPhucMatKhau(tenDangNhap, soDienThoai, matKhauMoi) {
+    const username = (tenDangNhap || '').trim().toLowerCase();
+    const phone = (soDienThoai || '').trim();
     const pass = matKhauMoi || '';
-    if (!key || pass.length < 6) {
-      return { ok: false, message: 'Vui lòng nhập tên đăng nhập/SĐT và mật khẩu mới tối thiểu 6 ký tự.' };
+    if (!username || !phone || pass.length < 6) {
+      return { ok: false, message: 'Vui lòng nhập tên tài khoản, số điện thoại và mật khẩu mới tối thiểu 6 ký tự.' };
     }
 
     const db = global.JollyStore.getStore();
-    const user = db.users.find(
-      u => u.tenDangNhap.toLowerCase() === key || u.soDienThoai.toLowerCase() === key
-    );
+    const user = db.users.find(u => u.tenDangNhap.toLowerCase() === username && u.soDienThoai === phone);
     if (!user) {
-      return { ok: false, message: 'Không tìm thấy tài khoản liên kết với thông tin đã nhập.' };
+      return { ok: false, message: 'Tên tài khoản hoặc số điện thoại không khớp với thông tin đã đăng ký.' };
     }
 
     user.matKhau = pass;
@@ -142,7 +141,7 @@
     return {
       ok: true,
       username: user.tenDangNhap,
-      message: `Đã gửi xác nhận và cập nhật mật khẩu mới cho tài khoản "${user.tenDangNhap}". Khóa tạm đã được gỡ bỏ.`
+      message: `Đã xác nhận thông tin và cập nhật mật khẩu cho tài khoản "${user.tenDangNhap}". Khóa tạm đã được gỡ bỏ.`
     };
   }
 
