@@ -24,7 +24,7 @@
     return new URLSearchParams(window.location.search).get(key);
   }
 
-  function showToast(message, type = 'default') {
+  function showToast(message, type = 'default', options = {}) {
     let stack = document.getElementById('jollyToastStack');
     if (!stack) {
       stack = document.createElement('div');
@@ -71,7 +71,7 @@
     content.className = 'toast__content';
     const title = document.createElement('strong');
     title.className = 'toast__title';
-    title.textContent = variant.title;
+    title.textContent = options.title || variant.title;
     const detail = document.createElement('span');
     detail.className = 'toast__message';
     detail.textContent = message;
@@ -83,6 +83,12 @@
     close.setAttribute('aria-label', 'Đóng thông báo');
     close.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>';
 
+    if (options.toastId) {
+      const existing = stack.querySelector(`[data-toast-id="${options.toastId}"]`);
+      if (existing) existing.remove();
+      item.dataset.toastId = options.toastId;
+    }
+
     const dismiss = () => {
       clearTimeout(item.dismissTimer);
       item.classList.add('is-leaving');
@@ -92,7 +98,11 @@
     item.append(icon, content, close);
     stack.appendChild(item);
 
-    item.dismissTimer = setTimeout(dismiss, 3600);
+    const duration = typeof options.duration === 'number' ? options.duration : 3600;
+    if (duration > 0) {
+      item.dismissTimer = setTimeout(dismiss, duration);
+    }
+    return item;
   }
 
   const ICONS = {

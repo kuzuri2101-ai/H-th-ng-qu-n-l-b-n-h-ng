@@ -1,6 +1,7 @@
 (function (global) {
   let queueFilter = 'active';
   let counterCart = [];
+  const shownOverdueToasts = new Set();
 
   function resolveImage(src) {
     return src?.startsWith('assets/') ? global.JollyConfig.resolveUrl(src) : src;
@@ -68,12 +69,20 @@
       const info = OrderService.getOrderTimeoutInfo(o);
       if (info.isOverdue) {
         overdueList.push({ order: o, info });
-        if (!o.timeoutNotified) {
-          OrderService.markTimeoutNotified(o.maDon);
+        if (!shownOverdueToasts.has(o.maDon)) {
+          shownOverdueToasts.add(o.maDon);
           JollyUtils.showToast(
             `Đơn ${o.maDon} (${o.khachHang}) đã quá 5 phút chờ xác nhận! Vui lòng xác nhận hoặc hủy đơn.`,
-            'danger'
+            'danger',
+            {
+              title: 'Quá hạn 5 phút!',
+              duration: 0,
+              toastId: `overdue-${o.maDon}`
+            }
           );
+        }
+        if (!o.timeoutNotified) {
+          OrderService.markTimeoutNotified(o.maDon);
           newlyOverdue = true;
         }
       }
@@ -425,12 +434,14 @@
   }
 
   function setStatus(maDon, status) {
+    document.querySelector(`[data-toast-id="overdue-${maDon}"]`)?.remove();
     const res = OrderService.capNhatTrangThaiDon(maDon, status);
     JollyUtils.showToast(res.message, res.ok ? 'success' : 'warning');
     refreshAll();
   }
 
   function cancelOrder(maDon) {
+    document.querySelector(`[data-toast-id="overdue-${maDon}"]`)?.remove();
     const res = OrderService.huyDon(maDon);
     JollyUtils.showToast(res.message, res.ok ? 'warning' : 'danger');
     refreshAll();
