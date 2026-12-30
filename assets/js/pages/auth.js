@@ -154,7 +154,8 @@
         hoTen: document.getElementById('regHoTen').value,
         soDienThoai: document.getElementById('regPhone').value,
         tenDangNhap: document.getElementById('regUsername').value,
-        matKhau: document.getElementById('regPassword').value
+        matKhau: document.getElementById('regPassword').value,
+        xacNhanMatKhau: document.getElementById('regConfirmPassword').value
       });
 
       if (!res.ok) {

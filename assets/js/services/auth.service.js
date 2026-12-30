@@ -8,7 +8,7 @@
     return Math.ceil((sec.lockUntil - Date.now()) / 1000);
   }
 
-  function dangKy({ hoTen, soDienThoai, tenDangNhap, matKhau }) {
+  function dangKy({ hoTen, soDienThoai, tenDangNhap, matKhau, xacNhanMatKhau }) {
     const cleanName = (hoTen || '').trim();
     const cleanPhone = (soDienThoai || '').trim();
     const cleanUser = (tenDangNhap || '').trim().toLowerCase();
@@ -22,6 +22,9 @@
     }
     if (pass.length < 6) {
       return { ok: false, code: 'A1', message: 'Mật khẩu không hợp lệ (cần tối thiểu 6 ký tự).' };
+    }
+    if (typeof xacNhanMatKhau !== 'undefined' && pass !== xacNhanMatKhau) {
+      return { ok: false, code: 'A1', message: 'Mật khẩu nhập lại không khớp. Vui lòng kiểm tra lại.' };
     }
 
     const db = global.JollyStore.getStore();
